@@ -127,7 +127,7 @@ public class ClientMain {
     }
     private static void startGameGui(GameClient client) {
     	GameFrame[] frameHolder = new GameFrame[1];
-    	//int[] currentRound = {0};
+    	int[] currentRound = {0};
     	
         try {
             SwingUtilities.invokeAndWait(() -> {
@@ -148,7 +148,7 @@ public class ClientMain {
                 frame.getTextWriterPanel().setProgressListener(description -> {
                     Message request = new Message();
                     request.setType(MessageType.SAVE_TEXT_PROGRESS);
-                    //request.setRoundNumber(currentRound[0]);
+                    request.setRoundNumber(currentRound[0]);
                     request.setTextDescription(description);
 
                     try {
@@ -160,7 +160,7 @@ public class ClientMain {
                 frame.getAnswererPanel().setProgressListener(answer -> {
                     Message request = new Message();
                     request.setType(MessageType.SAVE_ANSWER_PROGRESS);
-                    //request.setRoundNumber(currentRound[0]);
+                    request.setRoundNumber(currentRound[0]);
                     request.setSubmittedAnswer(answer);
 
                     try {
@@ -172,7 +172,7 @@ public class ClientMain {
                 frame.getDrawingPanel().setProgressListener(drawingData -> {
                     Message request = new Message();
                     request.setType(MessageType.SAVE_DRAWING_PROGRESS);
-                    //request.setRoundNumber(currentRound[0]);
+                    request.setRoundNumber(currentRound[0]);
                     request.setDrawingData(drawingData);
 
                     try {
@@ -372,7 +372,7 @@ public class ClientMain {
 
             Message request = new Message();
             request.setType(MessageType.SUBMIT_TEXT);
-            //request.setRoundNumber(currentRound[0]);
+            request.setRoundNumber(currentRound[0]);
             request.setTextDescription(description);
 
             try {
@@ -393,7 +393,7 @@ public class ClientMain {
 
                 Message request = new Message();
                 request.setType(MessageType.SUBMIT_DRAWING);
-                //request.setRoundNumber(currentRound[0]);
+                request.setRoundNumber(currentRound[0]);
                 request.setDrawingData(drawingData);
 
                 client.send(request);
@@ -445,7 +445,7 @@ public class ClientMain {
 			*/
             Message request = new Message();
             request.setType(MessageType.CONTINUE_RESPONSE);
-            //request.setRoundNumber(currentRound[0]);
+            request.setRoundNumber(currentRound[0]);
             request.setAgree(true);
 
             try {
