@@ -24,19 +24,22 @@ public class GameService {
     private final SubmissionValidator submissionValidator;
     private final GameTimerService gameTimerService;
     private final GameMessageSender gameMessageSender;
+    private final GameRecordService gameRecordService;
     
     public GameService(
             RoleAssignmentService roleAssignmentService,
             GameWordService gameWordService,
             SubmissionValidator submissionValidator,
             GameTimerService gameTimerService,
-            GameMessageSender gameMessageSender) {
+            GameMessageSender gameMessageSender,
+            GameRecordService gameRecordService) {
 
         this.roleAssignmentService = Objects.requireNonNull(roleAssignmentService);
         this.gameWordService = Objects.requireNonNull(gameWordService);
         this.submissionValidator = Objects.requireNonNull(submissionValidator);
         this.gameTimerService = Objects.requireNonNull(gameTimerService);
         this.gameMessageSender = Objects.requireNonNull(gameMessageSender);
+        this.gameRecordService = Objects.requireNonNull(gameRecordService);
     }
 
     public List<String> getCategories() {
@@ -51,8 +54,11 @@ public class GameService {
             throw new IllegalArgumentException("카테고리를 정해야 시작할 수 있습니다.");
         }
         
-        return createRound(room, 1, category);
+        GameRound firstRound = createRound(room, 1, category);
+        gameRecordService.startGameRecord(room, category);
+        return firstRound;
     }
+
     private GameRound createRound(GameRoom room,int roundNumber,String category) {
         Map<String, String> assignments =roleAssignmentService.assignRoles(room);
         //var assignments = roleAssignmentService.assignRoles(room);
@@ -87,6 +93,7 @@ public class GameService {
 
         return round;
     }
+    
     public synchronized GameRound startNextRound(GameRoom room) {
 
         GameRound previousRound = getCurrentRound(room);
@@ -247,6 +254,7 @@ public class GameService {
             correct
         );
     }
+    
     private void sendRoundResult(GameRoom room) {
         RoundResult result = createRoundResult(room);
 
@@ -263,7 +271,10 @@ public class GameService {
 
             gameMessageSender.sendTo(player.getPlayerId(), message);
         }
+        
+        gameRecordService.recordRoundResult(room, result.isCorrect());
     }
+    
     private void changePhase(GameRoom room,GameRound round,String nextPhase) {
 
         String currentPhase = round.getPhase();
@@ -291,7 +302,7 @@ public class GameService {
     }
 
     // 시간 초과 처리
-    private synchronized void handleTimeout( GameRoom room,GameRound round,String expectedPhase) {
+    private synchronized void handleTimeout(GameRoom room,GameRound round,String expectedPhase) {
 
         //타이머가 실행되기 전에 이미 단계가 바뀌었거나
         //다른 라운드로 넘어갔다면 아무 작업도 하지 않음.
@@ -366,7 +377,7 @@ public class GameService {
         );
     }
     
- // 플레이어 연결 종료로 게임 중단
+    // 플레이어 연결 종료로 게임 중단
     public synchronized void abortGame(GameRoom room, String disconnectedPlayerId) {
 
         cancelRoomTimer(room);
@@ -378,6 +389,8 @@ public class GameService {
         if (round != null) {
             round.setPhase(GamePhase.FINISHED.name());
         }
+        
+        gameRecordService.deleteGameRecord(room.getRoomCode());
 
         for (Player player : room.getPlayers()) {
 

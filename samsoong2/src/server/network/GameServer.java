@@ -16,6 +16,7 @@ import java.net.ServerSocket;
 import java.net.Socket;
 import java.net.SocketException;
 
+import server.service.GameRecordService;
 import server.service.GameRoomService;
 import server.service.GameService;
 import server.service.GameTimerService;
@@ -25,6 +26,7 @@ import server.service.SubmissionValidator;
 import server.model.GameRoom;
 import server.model.GameRound;
 import server.model.Player;
+import server.repo.PlayerRepository;
 
 public class GameServer implements GameMessageSender {
 
@@ -33,12 +35,10 @@ public class GameServer implements GameMessageSender {
 
 	private final Map<String, ClientHandler> clients = new ConcurrentHashMap<>();
 	private final GameRoomService gameRoomService = new GameRoomService();
+	private final PlayerRepository playerRepository = new PlayerRepository();
+	private final GameRecordService gameRecordService = new GameRecordService(playerRepository);
 	private final GameService gameService;
 	private GameTimerService gameTimerService;
-
-	// public GameServer(GameService gameService) {
-	// this.gameService = gameService;
-	// }
 
 	public GameServer(RoleAssignmentService roleAssignmentService, GameWordService gameWordService,
 			SubmissionValidator submissionValidator, GameTimerService gameTimerService) {
@@ -46,7 +46,7 @@ public class GameServer implements GameMessageSender {
 		this.gameTimerService = gameTimerService;
 
 		this.gameService = new GameService(roleAssignmentService, gameWordService, submissionValidator,
-				gameTimerService, this);
+				gameTimerService, this, gameRecordService);
 	}
 
 	public void start() throws IOException {
