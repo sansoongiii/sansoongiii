@@ -122,6 +122,7 @@ public class ViewController {
                 case GAME_ABORTED:
                     gameFrame.stopCountdown();
                     JOptionPane.showMessageDialog(gameFrame, message.getNotice());
+                    gameFrame.getWaitingRoomPanel().setHost(false);
                     gameFrame.getRoomEntryPanel().setButtonsEnabled(true);
                     gameFrame.showRoomEntry();
                     break;
