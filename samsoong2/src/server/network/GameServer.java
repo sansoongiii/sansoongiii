@@ -85,7 +85,8 @@ public class GameServer implements GameMessageSender {
 
 		if (room != null) {
 			boolean wasHost = playerId.equals(room.getHostPlayerId());
-
+			boolean inCategorySelection = room.getCurrentRound() == null && room.getPlayers().size() == 3;
+			
 			for (Player player : room.getPlayers()) {
 				if (player.getPlayerId().equals(playerId)) {
 					player.setConnected(false);
@@ -96,8 +97,9 @@ public class GameServer implements GameMessageSender {
 			if (room.getCurrentRound() != null && !GamePhase.FINISHED.name().equals(room.getPhase())) {
 				gameService.abortGame(room, playerId);
 				gameRoomService.removeRoom(room.getRoomCode());
-			} else if (wasHost) {
-				notifyRoomAbortedAndRemove(room, playerId, "방장이 나가 방이 종료되었습니다.");
+			} else if (inCategorySelection || wasHost) {
+				String notice = wasHost ? "방장이 나가 방이 종료되었습니다." : "다른 플레이어의 연결이 끊겨 방이 종료되었습니다.";
+				notifyRoomAbortedAndRemove(room, playerId, notice);
 			} else {
 				gameRoomService.leaveRoom(playerId);
 				if (!room.getPlayers().isEmpty()) {
@@ -392,9 +394,11 @@ public class GameServer implements GameMessageSender {
 		}
 
 		boolean wasHost = playerId.equals(room.getHostPlayerId());
+		boolean inCategorySelection = room.getCurrentRound() == null && room.getPlayers().size() == 3;
 
-		if (wasHost && room.getCurrentRound() == null) {
-			notifyRoomAbortedAndRemove(room, playerId, "방장이 나가 방이 종료되었습니다.");
+		if (inCategorySelection || (wasHost && room.getCurrentRound() == null)) {
+			String notice = wasHost ? "방장이 나가 방이 종료되었습니다." : "다른 플레이어가 나가 방이 종료되었습니다.";
+			notifyRoomAbortedAndRemove(room, playerId, notice);
 
 			Message leftMsg = new Message();
 			leftMsg.setType(MessageType.ROOM_LEFT);
@@ -404,6 +408,10 @@ public class GameServer implements GameMessageSender {
 		}
 
 		gameRoomService.leaveRoom(playerId);
+		
+		if (room.getPlayers().size() < 3) {
+			room.resetCategory();
+		}
 
 		Message leftMsg = new Message();
 		leftMsg.setType(MessageType.ROOM_LEFT);

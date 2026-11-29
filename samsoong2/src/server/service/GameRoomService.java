@@ -102,7 +102,7 @@ public class GameRoomService {
             return null;
         }
 
-        room.getPlayers().removeIf(player -> player.getPlayerId().equals(playerId));
+        room.removePlayer(playerId);
 
         if (room.getPlayers().isEmpty()) {
             rooms.remove(room.getRoomCode());
