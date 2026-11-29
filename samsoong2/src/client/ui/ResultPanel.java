@@ -8,6 +8,7 @@ import java.awt.Image;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.util.function.Consumer;
 
 import javax.imageio.ImageIO;
 import javax.swing.ImageIcon;
@@ -16,6 +17,7 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
+import javax.swing.JTextField;
 import javax.swing.SwingConstants;
 
 public class ResultPanel extends JPanel {
@@ -27,6 +29,11 @@ public class ResultPanel extends JPanel {
     private final JLabel submittedAnswerLabel;
     private final JLabel continueStatusLabel;
     private final JButton nextButton;
+
+    private final JTextArea chatArea;
+    private final JTextField chatInput;
+    private final JButton chatSendButton;
+    private Consumer<String> chatSendListener;
     
     private BufferedImage originalDrawing;
 
@@ -47,8 +54,16 @@ public class ResultPanel extends JPanel {
         descriptionArea.setEditable(false);
         descriptionArea.setLineWrap(true);
         descriptionArea.setWrapStyleWord(true);
+
+        chatArea = new JTextArea();
+        chatArea.setEditable(false);
+        chatArea.setLineWrap(true);
+        chatArea.setWrapStyleWord(true);
+        chatInput = new JTextField();
+        chatSendButton = new JButton("전송");
         
         JPanel topPanel = new JPanel(new GridLayout(1, 2, 10, 10));
+        JPanel leftPanel = new JPanel(new GridLayout(2, 1, 5, 5));
 
         JPanel textPanel = new JPanel(new BorderLayout());
         textPanel.add(new JLabel("작성한 설명"), BorderLayout.NORTH);
@@ -58,8 +73,20 @@ public class ResultPanel extends JPanel {
         imagePanel.add(new JLabel("제출한 그림"), BorderLayout.NORTH);
         imagePanel.add(drawingLabel, BorderLayout.CENTER);
 
-        topPanel.add(textPanel);
-        topPanel.add(imagePanel);
+        leftPanel.add(textPanel);
+        leftPanel.add(imagePanel);
+
+        JPanel chatPanel = new JPanel(new BorderLayout(5, 5));
+        chatPanel.add(new JLabel("채팅"), BorderLayout.NORTH);
+        chatPanel.add(new JScrollPane(chatArea), BorderLayout.CENTER);
+
+        JPanel chatInputPanel = new JPanel(new BorderLayout(5, 0));
+        chatInputPanel.add(chatInput, BorderLayout.CENTER);
+        chatInputPanel.add(chatSendButton, BorderLayout.EAST);
+        chatPanel.add(chatInputPanel, BorderLayout.SOUTH);
+        
+        topPanel.add(leftPanel);
+        topPanel.add(chatPanel);
 
         // 실제 정답과 제출한 답을 세로로 배치
         JPanel answerPanel = new JPanel(new GridLayout(2, 1, 5, 5));
@@ -94,6 +121,8 @@ public class ResultPanel extends JPanel {
                     }
                 }
         );
+        chatInput.addActionListener(e -> sendChatMessage());
+        chatSendButton.addActionListener(e -> sendChatMessage());
     }
 
     // 서버에서 전달받은 라운드 결과 표시
@@ -108,6 +137,7 @@ public class ResultPanel extends JPanel {
         answerLabel.setText("실제 정답: " + answer);
         descriptionArea.setText(description);
         submittedAnswerLabel.setText("제출한 답: " + submittedAnswer);
+        chatArea.setText("");
 
         originalDrawing = null;
         
@@ -175,5 +205,27 @@ public class ResultPanel extends JPanel {
             "다음 라운드 진행 확인: "
                     + agreedCount + "/" + playerCount
         );
+    }
+
+    private void sendChatMessage() {
+        String content = chatInput.getText().trim();
+
+        if (content.isEmpty()) {
+            return;
+        }
+
+        if (chatSendListener != null) {
+            chatSendListener.accept(content);
+            chatInput.setText("");
+        }
+    }
+
+    public void setChatSendListener(Consumer<String> listener) {
+        this.chatSendListener = listener;
+    }
+
+    public void addChatMessage(String playerId, String content) {
+        chatArea.append(playerId + ": " + content + "\n");
+        chatArea.setCaretPosition(chatArea.getDocument().getLength());
     }
 }

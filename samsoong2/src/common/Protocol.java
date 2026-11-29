@@ -114,6 +114,11 @@ public final class Protocol {
                 );
                 break;
 
+            case CHAT_MESSAGE:
+            case CHAT_RECEIVED:
+                payload = buildData(message.getPlayerId(), message.getChatContent());
+                break;
+
             case CONTINUE_STATUS:
                 payload = buildData(
                         Integer.toString(message.getAgreedCount()),
@@ -268,6 +273,13 @@ public final class Protocol {
                 message.setDrawingData(decodeImage(values[2]));
                 message.setSubmittedAnswer(values[3]);
                 message.setCorrect(parseBoolean(values[4]));
+                break;
+
+            case CHAT_MESSAGE:
+            case CHAT_RECEIVED:
+                requireCount(values, 2);
+                message.setPlayerId(values[0]);
+                message.setChatContent(values[1]);
                 break;
 
             case CONTINUE_STATUS:

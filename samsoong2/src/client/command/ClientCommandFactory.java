@@ -22,6 +22,8 @@ public class ClientCommandFactory {
 
 		register(MessageType.GAME_FINISHED, (controller, message) -> controller.onGameFinished(message));
 
+		register(MessageType.CHAT_RECEIVED, (controller, message) -> controller.onChatReceived(message));
+
 		register(MessageType.CONTINUE_STATUS, (controller, message) -> controller.onContinueStatus(message));
 
 		register(MessageType.ROOM_LEFT, (controller, message) -> controller.onRoomLeft(message));
