@@ -17,6 +17,9 @@ public class GameFrame extends JFrame {
     private final JLabel roundLabel;
     private final JLabel timeLabel;
     
+    private final JPanel infoPanel;
+    private final RoomEntryPanel roomEntryPanel;
+    private final WaitingRoomPanel waitingRoomPanel;
     private final TextWriterPanel textWriterPanel;
     private final DrawingPanel drawingPanel;
     private final AnswererPanel answererPanel;
@@ -24,14 +27,18 @@ public class GameFrame extends JFrame {
     private final JLabel phaseLabel;
     private Timer countdownTimer;
 
+    private final PostGamePanel postGamePanel;
+
     public GameFrame() {
         setTitle("삼숭이 게임🙈🙉🐵");
         setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
         setLayout(new BorderLayout(5, 5));
 
         // 상단 정보 영역
-        JPanel infoPanel = new JPanel(new BorderLayout());
+        infoPanel = new JPanel(new BorderLayout());
 
+        roomEntryPanel = new RoomEntryPanel();
+        waitingRoomPanel = new WaitingRoomPanel();
         roundLabel = new JLabel("라운드 1", SwingConstants.LEFT);
         phaseLabel = new JLabel("대기 중", SwingConstants.CENTER);
         timeLabel = new JLabel("남은 시간: --초", SwingConstants.RIGHT);
@@ -48,11 +55,15 @@ public class GameFrame extends JFrame {
         drawingPanel = new DrawingPanel();
         answererPanel = new AnswererPanel();
         resultPanel = new ResultPanel();
+        postGamePanel = new PostGamePanel();
 
+        mainPanel.add(roomEntryPanel, "ROOM_ENTRY");
+        mainPanel.add(waitingRoomPanel, "WAITING_ROOM");
         mainPanel.add(textWriterPanel, "TEXT_WRITER");
         mainPanel.add(drawingPanel, "DRAWER");
         mainPanel.add(answererPanel, "ANSWERER");
         mainPanel.add(resultPanel, "RESULT");
+        mainPanel.add(postGamePanel, "POST_GAME");
 
         add(infoPanel, BorderLayout.NORTH);
         add(mainPanel, BorderLayout.CENTER);
@@ -81,6 +92,14 @@ public class GameFrame extends JFrame {
     public void resetRemainingTime() {
         timeLabel.setText("남은 시간: --초");
     }
+    
+    public RoomEntryPanel getRoomEntryPanel() {
+        return roomEntryPanel;
+    }
+
+    public WaitingRoomPanel getWaitingRoomPanel() {
+        return waitingRoomPanel;
+    }
 
     public TextWriterPanel getTextWriterPanel() {
         return textWriterPanel;
@@ -97,8 +116,23 @@ public class GameFrame extends JFrame {
     public ResultPanel getResultPanel() {
         return resultPanel;
     }
+
+    public PostGamePanel getPostGamePanel() {
+        return postGamePanel;
+    }
+    
+    public void showRoomEntry() {
+        infoPanel.setVisible(false);
+        showScreen("ROOM_ENTRY");
+    }
+
+    public void showWaitingRoom() {
+        infoPanel.setVisible(false);
+        showScreen("WAITING_ROOM");
+    }
     
     public void showTextWriter(int round, String word) {
+        infoPanel.setVisible(true);
         setRound(round);
         textWriterPanel.clearInput();
         textWriterPanel.setWord(word);
@@ -106,6 +140,7 @@ public class GameFrame extends JFrame {
     }
 
     public void showDrawing(int round, String description) {
+        infoPanel.setVisible(true);
         setRound(round);
         drawingPanel.clearCanvas();
         drawingPanel.setDescription(description);
@@ -114,6 +149,7 @@ public class GameFrame extends JFrame {
     }
 
     public void showAnswerer(int round, byte[] drawingData) {
+        infoPanel.setVisible(true);
         setRound(round);
         answererPanel.clearInput();
         answererPanel.setDrawing(drawingData);
@@ -128,9 +164,10 @@ public class GameFrame extends JFrame {
             String submittedAnswer,
             boolean correct) {
 
-    	stopCountdown();
+        infoPanel.setVisible(true);
+        stopCountdown();
         resetRemainingTime();
-    	
+
         setRound(round);
 
         resultPanel.setResult(
@@ -142,6 +179,15 @@ public class GameFrame extends JFrame {
         );
 
         showScreen("RESULT");
+    }
+
+    public void showPostGame(boolean isHost, String notice) {
+        infoPanel.setVisible(false);
+
+        postGamePanel.setHostMode(isHost);
+        postGamePanel.setNotice(notice);
+
+        showScreen("POST_GAME");
     }
     
     public void startCountdown(long deadlineEpochMillis, Runnable onTimeout) {
