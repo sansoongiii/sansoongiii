@@ -7,6 +7,7 @@ import common.MessageType;
 import common.Protocol;
 
 import java.util.Map;
+import java.util.Objects;
 import java.util.List;
 import java.util.ArrayList;
 import java.util.UUID;
@@ -26,25 +27,23 @@ import server.service.SubmissionValidator;
 import server.model.GameRoom;
 import server.model.GameRound;
 import server.model.Player;
-import server.repo.PlayerRepository;
 
 public class GameServer implements GameMessageSender {
 
 	private ServerSocket serverSocket;
 	private volatile boolean running = false;
 
-	private final Map<String, ClientHandler> clients = new ConcurrentHashMap<>();
-	private final GameRoomService gameRoomService = new GameRoomService();
-	private final PlayerRepository playerRepository = new PlayerRepository();
-	private final GameRecordService gameRecordService = new GameRecordService(playerRepository);
+	private final GameRoomService gameRoomService;
 	private final GameService gameService;
 	private GameTimerService gameTimerService;
+	private final Map<String, ClientHandler> clients = new ConcurrentHashMap<>();
 
 	public GameServer(RoleAssignmentService roleAssignmentService, GameWordService gameWordService,
-			SubmissionValidator submissionValidator, GameTimerService gameTimerService) {
+			SubmissionValidator submissionValidator, GameTimerService gameTimerService, 
+			GameRoomService gameRoomService, GameRecordService gameRecordService) {
 
-		this.gameTimerService = gameTimerService;
-
+		this.gameRoomService = Objects.requireNonNull(gameRoomService);
+		this.gameTimerService = Objects.requireNonNull(gameTimerService);
 		this.gameService = new GameService(roleAssignmentService, gameWordService, submissionValidator,
 				gameTimerService, this, gameRecordService);
 	}
