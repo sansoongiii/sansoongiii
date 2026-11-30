@@ -1,5 +1,6 @@
 package client.network;
 
+import common.ClientMessageSender;
 import common.Message;
 import common.MessageType;
 import common.Protocol;
@@ -17,7 +18,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Objects;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-public class GameClient {
+public class GameClient implements ClientMessageSender{
 
 	private Socket socket;
 	private BufferedReader reader;
@@ -76,7 +77,7 @@ public class GameClient {
 		receiveThread = new Thread(receiver, "client-receiver");
 		receiveThread.start();
 	}
-
+	@Override
 	public synchronized void send(Message message) throws IOException {
 		// 서버에 메시지 전송
 		if (!connected) {
