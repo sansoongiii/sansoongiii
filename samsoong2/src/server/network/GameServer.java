@@ -272,17 +272,16 @@ public class GameServer {
 	}
 
 	private void createRoom(String playerId) {
-		GameRoom existingRoom = gameRoomService.findRoomByPlayerId(playerId);
-
-		if (existingRoom != null) {
-			sendError(playerId, "ALREADY_IN_ROOM", "이미 방에 참여하고 있습니다.");
+		
+		Player player = new Player(playerId);
+		GameRoom room;
+		
+		try {
+			room = gameRoomService.createRoom(player);
+		} catch (IllegalStateException e) {
+			sendError(playerId, "ALREADY_IN_ROOM", e.getMessage());
 			return;
 		}
-
-		Player player = new Player(playerId);
-
-		// 실제 방 생성과 생성자 입장은 A의 코드가 처리
-		GameRoom room = gameRoomService.createRoom(player);
 
 		sendRoomUpdated(room);
 

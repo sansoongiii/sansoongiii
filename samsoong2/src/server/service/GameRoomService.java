@@ -15,8 +15,13 @@ public class GameRoomService {
     //새로운 게임방을 생성하고 생성자를 입장시킴
     public synchronized GameRoom createRoom(Player player) {
         Objects.requireNonNull(player, "플레이어 정보는 필수입니다.");
+        
+        if (findRoomByPlayerId(player.getPlayerId()) != null) {
+            throw new IllegalStateException("이미 방에 참여하고 있습니다.");
+        }
 
         String roomCode;
+        
         do {
             roomCode = generateRoomCode();
         } while (rooms.containsKey(roomCode));
@@ -28,6 +33,7 @@ public class GameRoomService {
 
         return room;
     }
+    
 
     //기존 게임방에 플레이어 입장
     public synchronized GameRoom joinRoom(String roomCode, Player player) {
@@ -47,6 +53,8 @@ public class GameRoomService {
 
         return room;
     }
+    
+    
 
     //방 코드로 게임방 조회
     public synchronized GameRoom getRoom(String roomCode) {
