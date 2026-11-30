@@ -20,11 +20,21 @@ public class DrawingPanel extends JPanel {
     private final JButton submitButton;
 
     public DrawingPanel() {
-        setLayout(new BorderLayout(10, 10));
+    	setLayout(new BorderLayout(10, 10));
         setBackground(new java.awt.Color(229, 231, 235));
 
         descriptionLabel = new JLabel("", SwingConstants.CENTER);
+        JLabel guideLabel = new JLabel("설명을 보고 그림을 그리세요.", SwingConstants.CENTER);
+
+        JPanel topPanel = new JPanel(new BorderLayout(5, 5));
+        topPanel.setOpaque(false);
+        topPanel.add(descriptionLabel, BorderLayout.NORTH);
+        topPanel.add(guideLabel, BorderLayout.CENTER);
+
         canvasPanel = new CanvasPanel();
+        JPanel inputPanel = new JPanel(new BorderLayout(5, 5));
+        inputPanel.setOpaque(false);
+        inputPanel.add(canvasPanel, BorderLayout.CENTER);
 
         penButton = new JButton("펜");
         eraserButton = new JButton("지우개");
@@ -36,7 +46,7 @@ public class DrawingPanel extends JPanel {
         buttonPanel.add(eraserButton);
         buttonPanel.add(clearButton);
         buttonPanel.add(submitButton);
-        
+
         penButton.addActionListener(e -> {
             canvasPanel.usePen();
         });
@@ -47,10 +57,10 @@ public class DrawingPanel extends JPanel {
             canvasPanel.requestClearAll();
         });
 
-        add(descriptionLabel, BorderLayout.NORTH);
-        add(canvasPanel, BorderLayout.CENTER);
+        add(topPanel, BorderLayout.NORTH);
+        add(inputPanel, BorderLayout.CENTER);
         add(buttonPanel, BorderLayout.SOUTH);
-        
+
         setCanDraw(false);
     }
 

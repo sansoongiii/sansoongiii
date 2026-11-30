@@ -14,6 +14,7 @@ public class RoomEntryPanel extends JPanel {
     private final JLabel titleLabel;
     private final JButton createRoomButton;
     private final JButton joinRoomButton;
+    private final JButton rulesButton;
 
     public RoomEntryPanel() {
         setLayout(new BorderLayout(10, 10));
@@ -23,10 +24,18 @@ public class RoomEntryPanel extends JPanel {
 
         createRoomButton = new JButton("방 생성");
         joinRoomButton = new JButton("방 입장");
+        rulesButton = new JButton("게임 규칙");
 
-        JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 20, 20));
-        buttonPanel.add(createRoomButton);
-        buttonPanel.add(joinRoomButton);
+        JPanel mainButtonPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 20, 15));
+        mainButtonPanel.add(createRoomButton);
+        mainButtonPanel.add(joinRoomButton);
+
+        JPanel subButtonPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 5));
+        subButtonPanel.add(rulesButton);
+
+        JPanel buttonPanel = new JPanel(new BorderLayout());
+        buttonPanel.add(mainButtonPanel, BorderLayout.NORTH);
+        buttonPanel.add(subButtonPanel, BorderLayout.CENTER);
 
         add(titleLabel, BorderLayout.CENTER);
         add(buttonPanel, BorderLayout.SOUTH);
@@ -40,8 +49,13 @@ public class RoomEntryPanel extends JPanel {
         return joinRoomButton;
     }
 
+    public JButton getRulesButton() {
+        return rulesButton;
+    }
+
     public void setButtonsEnabled(boolean enabled) {
         createRoomButton.setEnabled(enabled);
         joinRoomButton.setEnabled(enabled);
+        rulesButton.setEnabled(enabled);
     }
 }

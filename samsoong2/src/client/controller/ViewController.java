@@ -417,6 +417,25 @@ public class ViewController {
     private void connectLobbyButtons() {
         RoomEntryPanel entryPanel = gameFrame.getRoomEntryPanel();
         WaitingRoomPanel waitingPanel = gameFrame.getWaitingRoomPanel();
+        
+        // 게임 규칙 팝업
+        entryPanel.getRulesButton().addActionListener(e -> {
+            String rulesMessage =
+                "1. 3명이 모이면 방장이 카테고리를 선택하고 게임을 시작합니다.\n"
+                + "2. 라운드가 진행되며 역할에 따라 제시어를 전달합니다.\n"
+                + "   - TEXT_WRITER: 제시어를 보고 설명을 작성합니다.\n"
+                + "   - DRAWER: 설명을 보고 그림을 그립니다.\n"
+                + "   - ANSWERER: 그림을 보고 정답을 입력합니다.\n"
+                + "3. 라운드 종료 후 결과 화면에서 채팅과 다음 라운드 진행 여부를 선택합니다.\n"
+                + "협동을 통해 최대한 많은 정답을 맞춰보세요!";
+
+            JOptionPane.showMessageDialog(
+                gameFrame,
+                rulesMessage,
+                "게임 규칙",
+                JOptionPane.INFORMATION_MESSAGE
+            );
+        });
 
         // 방 생성
         entryPanel.getCreateRoomButton().addActionListener(e -> {
@@ -430,8 +449,6 @@ public class ViewController {
                 ex.printStackTrace();
             }
         });
-
-    
 
         // 방 입장
         entryPanel.getJoinRoomButton().addActionListener(e -> {
