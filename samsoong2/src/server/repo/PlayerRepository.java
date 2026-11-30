@@ -61,4 +61,28 @@ public class PlayerRepository {
             DBManager.close(conn, pstmt);
         }
     }
+    
+    // 중도 종료 시 해당 방 코드의 플레이어 기록 삭제
+    public boolean deleteByRoomCode(String roomCode) {
+        if (roomCode == null) {
+            return false;
+        }
+
+        Connection conn = DBManager.getConnection();
+        if (conn == null) return false;
+
+        PreparedStatement pstmt = null;
+        String sql = "DELETE FROM player WHERE RoomCode = ?";
+
+        try {
+            pstmt = conn.prepareStatement(sql);
+            pstmt.setString(1, roomCode);
+            return pstmt.executeUpdate() >= 0;
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return false;
+        } finally {
+            DBManager.close(conn, pstmt);
+        }
+    }
 }

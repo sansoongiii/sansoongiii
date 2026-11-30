@@ -19,7 +19,7 @@ public class CanvasPanel extends JPanel {
     public static final int CANVAS_WIDTH = 700;
     public static final int CANVAS_HEIGHT = 450;
 
-    private final BufferedImage canvasImage;
+    private BufferedImage canvasImage;
     private Point lastPoint = null;
 
     private final int brushSize = 4;
@@ -27,7 +27,7 @@ public class CanvasPanel extends JPanel {
     private boolean canDraw = true;
 
     private Consumer<byte[]> progressListener;
-    
+
     public CanvasPanel() {
         setPreferredSize(new Dimension(CANVAS_WIDTH, CANVAS_HEIGHT));
         setBackground(Color.WHITE);
@@ -39,6 +39,7 @@ public class CanvasPanel extends JPanel {
             @Override
             public void mousePressed(MouseEvent e) {
                 if (!canDraw) return;
+                ensureCanvasSize(getWidth(), getHeight());
                 lastPoint = e.getPoint();
                 applyTool(lastPoint, lastPoint);
             }
@@ -46,6 +47,7 @@ public class CanvasPanel extends JPanel {
             @Override
             public void mouseDragged(MouseEvent e) {
                 if (!canDraw) return;
+                ensureCanvasSize(getWidth(), getHeight());
                 Point current = e.getPoint();
                 if (lastPoint != null) {
                     applyTool(lastPoint, current);
@@ -62,6 +64,35 @@ public class CanvasPanel extends JPanel {
 
         addMouseListener(mouse);
         addMouseMotionListener(mouse);
+
+        addComponentListener(new ComponentAdapter() {
+            @Override
+            public void componentResized(ComponentEvent e) {
+                ensureCanvasSize(getWidth(), getHeight());
+                repaint();
+            }
+        });
+    }
+
+    private void ensureCanvasSize(int width, int height) {
+        int targetW = Math.max(1, width);
+        int targetH = Math.max(1, height);
+
+        if (canvasImage != null
+                && canvasImage.getWidth() == targetW
+                && canvasImage.getHeight() == targetH) {
+            return;
+        }
+
+        BufferedImage resized = new BufferedImage(targetW, targetH, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g2 = resized.createGraphics();
+        g2.setColor(Color.WHITE);
+        g2.fillRect(0, 0, targetW, targetH);
+        if (canvasImage != null) {
+            g2.drawImage(canvasImage, 0, 0, null);
+        }
+        g2.dispose();
+        canvasImage = resized;
     }
 
     private void applyTool(Point p1, Point p2) {
@@ -94,9 +125,12 @@ public class CanvasPanel extends JPanel {
 
     // 전체 지우개
     public void clearAll() {
+        int w = (canvasImage != null) ? canvasImage.getWidth() : CANVAS_WIDTH;
+        int h = (canvasImage != null) ? canvasImage.getHeight() : CANVAS_HEIGHT;
+
         Graphics2D g2 = canvasImage.createGraphics();
         g2.setColor(Color.WHITE);
-        g2.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+        g2.fillRect(0, 0, w, h);
         g2.dispose();
         lastPoint = null;
         repaint();
@@ -105,6 +139,9 @@ public class CanvasPanel extends JPanel {
     @Override
     protected void paintComponent(Graphics g) {
         super.paintComponent(g);
+        ensureCanvasSize(getWidth(), getHeight());
+        g.setColor(Color.WHITE);
+        g.fillRect(0, 0, getWidth(), getHeight());
         g.drawImage(canvasImage, 0, 0, null);
     }
 
@@ -125,13 +162,13 @@ public class CanvasPanel extends JPanel {
         if (loaded == null) {
             throw new IOException("올바르지 않은 PNG 데이터입니다.");
         }
+        ensureCanvasSize(Math.max(1, getWidth()), Math.max(1, getHeight()));
         clearAll();
         Graphics2D g2 = canvasImage.createGraphics();
-        g2.drawImage(loaded, 0, 0, CANVAS_WIDTH, CANVAS_HEIGHT, null);
+        g2.drawImage(loaded, 0, 0, canvasImage.getWidth(), canvasImage.getHeight(), null);
         g2.dispose();
         repaint();
     }
-
     // 버튼 연결
     public void usePen() {
         this.eraserMode = false;

@@ -2,6 +2,9 @@ package client.ui;
 
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
+import java.awt.Image;
+import java.awt.event.ComponentAdapter;
+import java.awt.event.ComponentEvent;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -12,9 +15,9 @@ import javax.swing.ImageIcon;
 import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
-import javax.swing.JScrollPane;
 import javax.swing.JTextField;
 import javax.swing.SwingConstants;
+import javax.swing.SwingUtilities;
 import javax.swing.Timer;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
@@ -27,6 +30,7 @@ public class AnswererPanel extends JPanel {
     private final Timer saveTimer;
 
     private Consumer<String> progressListener;
+    private BufferedImage originalDrawing;
 
     public AnswererPanel() {
         setLayout(new BorderLayout(10, 10));
@@ -64,6 +68,13 @@ public class AnswererPanel extends JPanel {
 
         add(drawingLabel, BorderLayout.CENTER);
         add(inputPanel, BorderLayout.SOUTH);
+        
+        drawingLabel.addComponentListener(new ComponentAdapter() {
+            @Override
+            public void componentResized(ComponentEvent e) {
+                updateDrawingImage();
+            }
+        });
     }
 
     private void scheduleSave() {
@@ -80,9 +91,11 @@ public class AnswererPanel extends JPanel {
         this.progressListener = listener;
     }
     
-    // 서버에서 전달받은 그림 표시
+ // 서버에서 전달받은 그림 표시
     public void setDrawing(byte[] drawingData) {
-    	if (drawingData == null || drawingData.length == 0) {
+        originalDrawing = null;
+
+        if (drawingData == null || drawingData.length == 0) {
             drawingLabel.setIcon(null);
             drawingLabel.setText("Drawer가 그림을 그리지 않았습니다.");
             return;
@@ -93,18 +106,49 @@ public class AnswererPanel extends JPanel {
             );
 
             if (image == null) {
-            	drawingLabel.setIcon(null);
+                drawingLabel.setIcon(null);
                 drawingLabel.setText("그림을 표시할 수 없습니다.");
                 return;
             }
 
-            drawingLabel.setIcon(new ImageIcon(image));
+            originalDrawing = image;
             drawingLabel.setText("");
+            updateDrawingImage();
+            SwingUtilities.invokeLater(this::updateDrawingImage);
 
         } catch (IOException e) {
-        	drawingLabel.setIcon(null);
+            drawingLabel.setIcon(null);
             drawingLabel.setText("그림을 불러오지 못했습니다.");
         }
+    }
+
+    private void updateDrawingImage() {
+        if (originalDrawing == null) {
+            return;
+        }
+
+        int labelWidth = drawingLabel.getWidth();
+        int labelHeight = drawingLabel.getHeight();
+
+        if (labelWidth <= 0 || labelHeight <= 0) {
+            return;
+        }
+
+        double scale = Math.min(
+            (double) labelWidth / originalDrawing.getWidth(),
+            (double) labelHeight / originalDrawing.getHeight()
+        );
+
+        int width = Math.max(1, (int) (originalDrawing.getWidth() * scale));
+        int height = Math.max(1, (int) (originalDrawing.getHeight() * scale));
+
+        Image scaledImage = originalDrawing.getScaledInstance(
+            width,
+            height,
+            Image.SCALE_SMOOTH
+        );
+
+        drawingLabel.setIcon(new ImageIcon(scaledImage));
     }
 
     // 입력한 정답 가져오기

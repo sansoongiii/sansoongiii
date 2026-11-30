@@ -46,6 +46,13 @@ public class GameRoom {
         players.add(player);
     }
     
+    public boolean removePlayer(String playerId) {
+        if (playerId == null) {
+            return false;
+        }
+        return players.removeIf(player -> player.getPlayerId().equals(playerId));
+    }
+    
     public String getHostPlayerId() {
         if (players.isEmpty()) {
             return null;
@@ -92,6 +99,10 @@ public class GameRoom {
         }
 
         this.category = category;
+    }
+    
+    public void resetCategory() {
+        this.category = "";
     }
     
     public synchronized boolean usedAnswer(String answer) {
