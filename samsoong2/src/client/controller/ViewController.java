@@ -95,15 +95,6 @@ public class ViewController {
             message.getPlayerCount()
         );
         gameFrame.showWaitingRoom();
-
-        // 3명이 모두 모이면 서버에 카테고리 목록 요청
-        if (message.getPlayerCount() == 3) {
-            try {
-                connectionController.requestCategories();
-            } catch (IOException ex) {
-                ex.printStackTrace();
-            }
-        }
     }
 
     public void handlePhaseStarted(Message message) {

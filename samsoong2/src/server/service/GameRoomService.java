@@ -1,6 +1,7 @@
 package server.service;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
@@ -47,7 +48,7 @@ public class GameRoomService {
             throw new RoomException("ALREADY_IN_ROOM", "이미 방에 참여하고 있습니다.");
         }
 
-        GameRoom room = rooms.get(roomCode);
+        GameRoom room = rooms.get(roomCode.trim());
 
         if (room == null) {
             throw new RoomException("ROOM_NOT_FOUND","존재하지 않는 게임방입니다.");
@@ -133,6 +134,41 @@ public class GameRoomService {
             rooms.remove(room.getRoomCode());
         }
 
+        return room;
+    }
+    
+    public synchronized GameRoom selectCategory(
+            String playerId,
+            String category,
+            List<String> categories) {
+
+        GameRoom room = findRoomByPlayerId(playerId);
+
+        if (room == null) {
+            throw new RoomException("NOT_IN_ROOM", "참여 중인 방이 없습니다.");
+        }
+
+        if (!playerId.equals(room.getHostPlayerId())) {
+            throw new RoomException("NOT_HOST", "방장만 카테고리를 선택할 수 있습니다.");
+        }
+
+        if (!GamePhase.WAITING.name().equals(room.getPhase())) {
+            throw new RoomException( "INVALID_PHASE", "대기 중인 방에서만 카테고리를 선택할 수 있습니다.");
+        }
+
+        if (room.getPlayers().size() != 3) {
+            throw new RoomException( "INVALID_PLAYER_COUNT", "3명이 모두 입장해야 합니다.");
+        }
+
+        if (category == null || category.isBlank()) {
+            throw new RoomException( "INVALID_CATEGORY", "카테고리를 선택해야 합니다.");
+        }
+
+        if (!categories.contains(category)) {
+            throw new RoomException( "INVALID_CATEGORY", "존재하지 않는 카테고리입니다.");
+        }
+
+        room.setCategory(category);
         return room;
     }
     

@@ -115,9 +115,7 @@ public class GameServer {
 
 		if (room.getPlayers().size() == 3) {
 			String hostPlayerId = room.getHostPlayerId();
-
 			System.out.println("3명 입장 완료! 방장에게 카테고리 목록 전송");
-
 			getCategories(hostPlayerId);
 		}
 	}
@@ -201,36 +199,14 @@ public class GameServer {
 	}
 
 	public void selectCategory(String playerId, String category) {
-		GameRoom room = gameRoomService.findRoomByPlayerId(playerId);
+		GameRoom room;
 
-		if (room == null) {
-			sendError(playerId, "NOT_IN_ROOM", "참여 중인 방이 없습니다.");
+		try {
+			room = gameRoomService.selectCategory(playerId, category, gameService.getCategories());
+		} catch (GameRoomService.RoomException e) {
+			sendError(playerId, e.getErrorCode(), e.getMessage());
 			return;
 		}
-
-		if (!playerId.equals(room.getHostPlayerId())) {
-			sendError(playerId, "NOT_HOST", "방장만 카테고리를 선택할 수 있습니다.");
-			return;
-		}
-
-		if (room.getPlayers().size() != 3) {
-			sendError(playerId, "INVALID_PLAYER_COUNT", "3명이 모두 입장해야 합니다.");
-			return;
-		}
-
-		if (category == null || category.isBlank()) {
-			sendError(playerId, "INVALID_CATEGORY", "카테고리를 선택해야 합니다.");
-			return;
-		}
-
-		List<String> categories = gameService.getCategories();
-
-		if (!categories.contains(category)) {
-			sendError(playerId, "INVALID_CATEGORY", "존재하지 않는 카테고리입니다.");
-			return;
-		}
-
-		room.setCategory(category);
 		System.out.println("카테고리 선택 완료: " + room.getRoomCode() + " / " + category);
 
 		sendRoomUpdated(room);
@@ -463,9 +439,9 @@ public class GameServer {
 	        }
 			
 	        try {
-	        	getCategories(playerId);
 	        	sendRoomUpdated(room);
-        	} catch (IllegalStateException e) {
+	        	getCategories(playerId);
+	        	} catch (IllegalStateException e) {
             	sendError(playerId, "RESTART_FAILED", e.getMessage());
         	}
 		}
