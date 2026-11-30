@@ -15,14 +15,9 @@ import java.net.Socket;
 import java.net.SocketException;
 
 import server.service.ChatService;
-import server.service.GameRecordService;
 import server.service.GameRoomService;
 import server.service.GameService;
 import server.service.GameTimerService;
-import server.service.GameWordService;
-import server.service.RoleAssignmentService;
-import server.service.RoundResultService;
-import server.service.SubmissionValidator;
 import server.model.GameRoom;
 import server.model.GameRound;
 import server.model.Player;
@@ -35,20 +30,18 @@ public class GameServer {
 	private final GameRoomService gameRoomService;
 	private final GameService gameService;
 	private final ChatService chatService;
-	private GameTimerService gameTimerService;
+	private final GameTimerService gameTimerService;
 	private final ClientManager clientManager;
 	
-	public GameServer(RoleAssignmentService roleAssignmentService, GameWordService gameWordService,
-			SubmissionValidator submissionValidator, GameTimerService gameTimerService, 
-			GameRoomService gameRoomService, GameRecordService gameRecordService, 
-			RoundResultService roundResultService, ClientManager clientManager) {
+	public GameServer(GameRoomService gameRoomService, 
+			GameService gameService, ChatService chatService, 
+			GameTimerService gameTimerService, ClientManager clientManager) {
 
 		this.clientManager = Objects.requireNonNull(clientManager);
 		this.gameRoomService = Objects.requireNonNull(gameRoomService);
 		this.gameTimerService = Objects.requireNonNull(gameTimerService);
-		this.chatService = new ChatService(gameRoomService, this.clientManager);
-		this.gameService = new GameService(roleAssignmentService, gameWordService, submissionValidator,
-				gameTimerService, this.clientManager, gameRecordService, roundResultService);
+		this.chatService = Objects.requireNonNull(chatService);
+		this.gameService = Objects.requireNonNull(gameService);
 	}
 
 	public void start() throws IOException {

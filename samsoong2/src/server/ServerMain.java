@@ -6,9 +6,11 @@ import server.network.ClientManager;
 import server.network.GameServer;
 import server.repo.PlayerRepository;
 import server.repo.QuizRepository;
+import server.service.ChatService;
 import server.service.CheckAnswerService;
 import server.service.GameRecordService;
 import server.service.GameRoomService;
+import server.service.GameService;
 import server.service.GameTimerService;
 import server.service.GameWordService;
 import server.service.RoleAssignmentService;
@@ -41,16 +43,15 @@ public class ServerMain {
         
         ClientManager clientManager = new ClientManager();
         
+        GameService gameService = new GameService(roleAssignmentService, 
+        		gameWordService, submissionValidator, gameTimerService, 
+        		clientManager, gameRecordService, roundResultService);
+        
+        ChatService chatService = new ChatService(gameRoomService, clientManager);
+        
         GameServer server = new GameServer(
-                roleAssignmentService,
-                gameWordService,
-                submissionValidator,
-                gameTimerService,
-                gameRoomService,
-                gameRecordService,
-                roundResultService,
-                clientManager
-        );
+                gameRoomService, gameService, chatService, 
+                gameTimerService, clientManager);
 
         try {
             server.start();
