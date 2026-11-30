@@ -225,7 +225,15 @@ public class ResultPanel extends JPanel {
     }
 
     public void addChatMessage(String playerId, String content) {
+    	String shortId = formatShortId(playerId);
         chatArea.append(playerId + ": " + content + "\n");
         chatArea.setCaretPosition(chatArea.getDocument().getLength());
+    }
+    
+    private String formatShortId(String playerId) {
+        if (playerId == null) {
+            return "unknown";
+        }
+        return playerId.length() <= 6 ? playerId : playerId.substring(0, 6);
     }
 }

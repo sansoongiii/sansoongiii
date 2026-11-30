@@ -124,18 +124,8 @@ public class ViewController {
 
                 case ROOM_LEFT:
                 case GAME_ABORTED:
-                    gameFrame.stopCountdown();
-                    JOptionPane.showMessageDialog(gameFrame, message.getNotice());
-                    gameFrame.getWaitingRoomPanel().setHost(false);
-                    gameFrame.getRoomEntryPanel().setButtonsEnabled(true);
-                    gameFrame.showRoomEntry();
-                    break;
-
                 case GAME_FINISHED:
-                    gameFrame.stopCountdown();
-                    JOptionPane.showMessageDialog(gameFrame, message.getNotice());
-                    gameFrame.dispose();
-                    client.close();
+                	returnToLobby(message.getNotice());
                     break;
 
                 default:
@@ -235,7 +225,7 @@ public class ViewController {
 
         gameFrame.showPostGame(
             true,
-            message.getNotice()
+            "모든 라운드가 종료되었습니다. 다음 게임 진행 여부를 선택하세요."
         );
     }
 
@@ -244,7 +234,7 @@ public class ViewController {
 
         gameFrame.showPostGame(
             false,
-            message.getNotice()
+            "방장이 다음 게임 진행 여부를 선택하고 있습니다."
         );
     }
 
@@ -271,6 +261,16 @@ public class ViewController {
             gameFrame.dispose();
             client.close();
         }
+    }
+    
+    private void returnToLobby(String notice) {
+        gameFrame.stopCountdown();
+        if (notice != null) {
+            JOptionPane.showMessageDialog(gameFrame, notice);
+        }
+        gameFrame.getWaitingRoomPanel().setHost(false);
+        gameFrame.getRoomEntryPanel().setButtonsEnabled(true);
+        gameFrame.showRoomEntry();
     }
 
     private void setRoleInputEnabled(String role, String phase, boolean allowActive) {
@@ -371,9 +371,8 @@ public class ViewController {
 
         gameFrame.getResultPanel().setChatSendListener(content -> {
             try {
-                System.out.println("[채팅] 전송 시작");
                 connectionController.sendChatMessage(content);
-                System.out.println("[채팅] 전송 완료");
+                System.out.println("[채팅] 내용: "+content+" | 전송 완료");
             } catch (IOException ex) {
                 JOptionPane.showMessageDialog(
                     gameFrame,
@@ -417,6 +416,25 @@ public class ViewController {
     private void connectLobbyButtons() {
         RoomEntryPanel entryPanel = gameFrame.getRoomEntryPanel();
         WaitingRoomPanel waitingPanel = gameFrame.getWaitingRoomPanel();
+        
+        // 게임 규칙 팝업
+        entryPanel.getRulesButton().addActionListener(e -> {
+            String rulesMessage =
+                "1. 3명이 모이면 방장이 카테고리를 선택하고 게임을 시작합니다.\n"
+                + "2. 라운드가 진행되며 역할에 따라 제시어를 전달합니다.\n"
+                + "   - TEXT_WRITER: 제시어를 보고 설명을 작성합니다.\n"
+                + "   - DRAWER: 설명을 보고 그림을 그립니다.\n"
+                + "   - ANSWERER: 그림을 보고 정답을 입력합니다.\n"
+                + "3. 라운드 종료 후 결과 화면에서 채팅과 다음 라운드 진행 여부를 선택합니다.\n"
+                + "협동을 통해 최대한 많은 정답을 맞춰보세요!";
+
+            JOptionPane.showMessageDialog(
+                gameFrame,
+                rulesMessage,
+                "게임 규칙",
+                JOptionPane.INFORMATION_MESSAGE
+            );
+        });
 
         // 방 생성
         entryPanel.getCreateRoomButton().addActionListener(e -> {
@@ -430,8 +448,6 @@ public class ViewController {
                 ex.printStackTrace();
             }
         });
-
-    
 
         // 방 입장
         entryPanel.getJoinRoomButton().addActionListener(e -> {
@@ -498,7 +514,7 @@ public class ViewController {
         gameFrame.getPostGamePanel().setEndListener(() -> {
             int choice = JOptionPane.showConfirmDialog(
                 gameFrame,
-                "정말 게임을 종료하시겠습니까?",
+                "게임을 종료하고 로비로 돌아가시겠습니까?",
                 "게임 종료",
                 JOptionPane.YES_NO_OPTION
             );
@@ -508,7 +524,7 @@ public class ViewController {
             }
 
             try {
-            	connectionController.endGame();
+                connectionController.endGame();
             } catch (IOException ex) {
                 JOptionPane.showMessageDialog(
                     gameFrame,

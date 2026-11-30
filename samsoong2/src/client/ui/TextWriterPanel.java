@@ -54,15 +54,15 @@ public class TextWriterPanel extends JPanel {
         	    }
         	);
 
-        JPanel inputPanel = new JPanel(new BorderLayout(5, 5));
-        inputPanel.add(new JLabel("제시어를 보고 설명을 입력하세요."), BorderLayout.NORTH);
-        inputPanel.add(new JScrollPane(descriptionArea), BorderLayout.CENTER);
+        JPanel guidePanel = new JPanel(new BorderLayout(5, 5));
+        guidePanel.add(new JLabel("제시어를 보고 설명을 입력하세요."), BorderLayout.NORTH);
+        guidePanel.add(new JScrollPane(descriptionArea), BorderLayout.CENTER);
 
         JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.CENTER));
         buttonPanel.add(submitButton);
 
         add(wordLabel, BorderLayout.NORTH);
-        add(inputPanel, BorderLayout.CENTER);
+        add(guidePanel, BorderLayout.CENTER);
         add(buttonPanel, BorderLayout.SOUTH);
     }
     

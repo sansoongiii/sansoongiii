@@ -35,7 +35,7 @@ public class AnswererPanel extends JPanel {
     public AnswererPanel() {
         setLayout(new BorderLayout(10, 10));
 
-        drawingLabel = new JLabel("그림을 기다리는 중입니다.", SwingConstants.CENTER);
+        drawingLabel = new JLabel("힌트를 기다리는 중입니다.", SwingConstants.CENTER);
         answerField = new JTextField(20);
         submitButton = new JButton("정답 제출");
 
@@ -61,12 +61,16 @@ public class AnswererPanel extends JPanel {
             }
         );
         
+        JPanel guidePanel = new JPanel(new BorderLayout(5, 5));
+        guidePanel.add(new JLabel("그림을 보고 정답을 입력하세요.", SwingConstants.CENTER), BorderLayout.NORTH);
+        guidePanel.add(drawingLabel, BorderLayout.CENTER);
+
         JPanel inputPanel = new JPanel(new FlowLayout());
         inputPanel.add(new JLabel("정답:"));
         inputPanel.add(answerField);
         inputPanel.add(submitButton);
 
-        add(drawingLabel, BorderLayout.CENTER);
+        add(guidePanel, BorderLayout.CENTER);
         add(inputPanel, BorderLayout.SOUTH);
         
         drawingLabel.addComponentListener(new ComponentAdapter() {

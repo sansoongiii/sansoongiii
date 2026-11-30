@@ -613,15 +613,12 @@ public class GameServer implements GameMessageSender {
 					    // 방장에게 재시작 / 종료 선택 메시지
     					Message options = new Message();
     					options.setType(MessageType.POST_GAME_OPTIONS);
-    					options.setNotice("모든 라운드가 종료되었습니다. 다음 행동을 선택하세요.");
-
 					    sendTo(hostPlayerId, options);
 
 					    // 나머지 플레이어에게 대기 메시지
 					    Message waiting = new Message();
 					    waiting.setType(MessageType.WAITING_FOR_HOST);
-    					waiting.setNotice("방장이 다음 게임 진행 여부를 선택하고 있습니다.");
-
+						
 					    for (Player player : room.getPlayers()) {
 					        if (!player.getPlayerId().equals(hostPlayerId)) {
             					sendTo(player.getPlayerId(), waiting);
@@ -677,51 +674,41 @@ public class GameServer implements GameMessageSender {
 	}
 
 	private void endGame(String playerId) {
-    	GameRoom room = gameRoomService.findRoomByPlayerId(playerId);
+		GameRoom room = gameRoomService.findRoomByPlayerId(playerId);
 
-	    if (room == null) {
-    	    sendError(playerId, "NOT_IN_ROOM", "참여 중인 방이 없습니다.");
-        	return;
-    	}
+		if (room == null) {
+			sendError(playerId, "NOT_IN_ROOM", "참여 중인 방이 없습니다.");
+			return;
+		}
 
-    	synchronized (gameService) {
-    	    if (!playerId.equals(room.getHostPlayerId())) {
-            	sendError(playerId, "NOT_HOST", "방장만 게임을 종료할 수 있습니다.");
-            	return;
-        	}
+		synchronized (gameService) {
+			if (!playerId.equals(room.getHostPlayerId())) {
+				sendError(playerId, "NOT_HOST", "방장만 게임을 종료할 수 있습니다.");
+				return;
+			}
 
-	        if (!GamePhase.FINISHED.name().equals(room.getPhase())) {
-    	        sendError(playerId, "INVALID_PHASE", "모든 라운드가 종료된 후 게임을 종료할 수 있습니다.");
-        	    return;
-        	}
+			if (!GamePhase.FINISHED.name().equals(room.getPhase())) {
+				sendError(playerId, "INVALID_PHASE", "모든 라운드가 종료된 후 게임을 종료할 수 있습니다.");
+				return;
+			}
 
-	        // 남아 있는 타이머 취소
-    	    gameService.cancelRoomTimer(room);
+			gameService.cancelRoomTimer(room);
 
-        	// 모든 플레이어에게 종료 알림
-        	Message finished = new Message();
-        	finished.setType(MessageType.GAME_FINISHED);
-        	finished.setNotice("참가자의 선택으로 게임이 종료되었습니다.");
+			List<String> playerIds = new ArrayList<>();
+			for (Player player : room.getPlayers()) {
+				playerIds.add(player.getPlayerId());
+			}
 
-	        List<String> playerIds = new ArrayList<>();
+			// 방 제거
+			gameRoomService.removeRoom(room.getRoomCode());
 
-    	    for (Player player : room.getPlayers()) {
-        	    playerIds.add(player.getPlayerId());
-        	}
+			// 모든 플레이어 로비로 이동
+			Message roomLeft = new Message();
+			roomLeft.setType(MessageType.ROOM_LEFT);
+			roomLeft.setNotice("방장이 게임을 종료하여 로비로 이동합니다.");
+			sendToPlayers(playerIds, roomLeft);
 
-	        sendToPlayers(playerIds, finished);
-
-    	    // 방 제거
-        	gameRoomService.removeRoom(room.getRoomCode());
-
-        	// 모든 플레이어 연결 종료
-        	for (String id : playerIds) {
-            	ClientHandler handler = clients.remove(id);
-            	if (handler != null) {
-                	handler.close();
-            	}
-        	}
-        	System.out.println("게임 종료 및 모든 플레이어 연결 해제: " + room.getRoomCode());
-    	}
+			System.out.println("게임 종료 처리 완료 (전원 로비 복귀): " + room.getRoomCode());
+		}
 	}
 }
