@@ -46,5 +46,13 @@ public class ClientManager implements GameMessageSender{
 		}
 	}
 	
+	public void closeClient(String playerId) {
+	    ClientHandler handler = clients.get(playerId);
+
+	    if (handler != null) {
+	        handler.close();
+	    }
+	}
+	
 
 }

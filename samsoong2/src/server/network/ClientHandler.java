@@ -24,7 +24,6 @@ public class ClientHandler implements Runnable {
     private PrintWriter writer;
 
     private volatile boolean connected = false;
-    private final ServerCommandFactory commandFactory = new ServerCommandFactory();
     private final AtomicBoolean closed = new AtomicBoolean(false);
 
     public ClientHandler(
@@ -53,13 +52,6 @@ public class ClientHandler implements Runnable {
     		while (connected && (line = reader.readLine()) != null) {
 				try {
 					Message message = Protocol.parse(line);
-					
-
-					if (message.getType() == MessageType.DISCONNECT) {
-						commandFactory.create(message.getType()).execute(this, message);
-						break;
-					}
-
 	                server.handleMessage(playerId, message);
 	                
 				} catch (IllegalArgumentException e) {

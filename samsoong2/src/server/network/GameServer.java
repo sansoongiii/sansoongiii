@@ -1,6 +1,5 @@
 package server.network;
 
-import common.GamePhase;
 import common.Message;
 import common.MessageType;
 import common.Protocol;
@@ -9,6 +8,7 @@ import java.util.Objects;
 import java.util.List;
 import java.util.ArrayList;
 import java.util.UUID;
+import java.util.function.BiConsumer;
 import java.io.IOException;
 import java.net.ServerSocket;
 import java.net.Socket;
@@ -18,6 +18,9 @@ import server.service.ChatService;
 import server.service.GameRoomService;
 import server.service.GameService;
 import server.service.GameTimerService;
+import server.command.DisconnectCommand;
+import server.command.ServerCommand;
+import server.command.ServerCommandFactory;
 import server.model.GameRoom;
 import server.model.GameRound;
 import server.model.Player;
@@ -32,6 +35,7 @@ public class GameServer {
 	private final ChatService chatService;
 	private final GameTimerService gameTimerService;
 	private final ClientManager clientManager;
+	private final ServerCommandFactory commandFactory = new ServerCommandFactory();
 	
 	public GameServer(GameRoomService gameRoomService, 
 			GameService gameService, ChatService chatService, 
@@ -85,67 +89,32 @@ public class GameServer {
 	    }
 	}
 
-	public synchronized void handleMessage(String playerId, Message message) {
-		System.out.println("요청 처리: " + message.getType() + " / 참가자: " + playerId);
+	public synchronized void handleMessage(
+	        String playerId,
+	        Message message) {
 
-		switch (message.getType()) {
-		case CREATE_ROOM:
-			createRoom(playerId);
-			break;
+	    System.out.println(
+	            "요청 처리: " + message.getType()
+	                    + " / 참가자: " + playerId
+	    );
 
-		case JOIN_ROOM:
-			joinRoom(playerId, message.getRoomCode());
-			break;
+	    ServerCommand command;
 
-		case LEAVE_ROOM:
-			leaveRoom(playerId);
-			break;
+	    try {
+	        command = commandFactory.create(message.getType());
+	    } catch (IllegalArgumentException e) {
+	        sendError(
+	                playerId,
+	                "INVALID_MESSAGE",
+	                "아직 연결하지 않은 요청입니다."
+	        );
+	        return;
+	    }
 
-		case GET_CATEGORIES:
-			getCategories(playerId);
-			break;
+	    command.execute(this, playerId, message);
+	} 
 
-		case SELECT_CATEGORY:
-			selectCategory(playerId, message.getCategory());
-			break;
-
-		case START_GAME:
-			startGame(playerId);
-			break;
-
-		case SUBMIT_TEXT:
-		case SUBMIT_DRAWING:
-		case SAVE_DRAWING_PROGRESS:
-		case SUBMIT_ANSWER:
-		case SAVE_TEXT_PROGRESS:
-		case SAVE_ANSWER_PROGRESS:
-			handleGameRequest(playerId, message);
-			break;
-
-		case CHAT_MESSAGE:
-    		chatService.handleChatMessage(playerId, message);
-    		break;
-
-		case CONTINUE_RESPONSE:
-			continueResponse(playerId, message);
-			break;
-		
-		case RESTART_GAME:
-    		restartGame(playerId);
-    		break;
-		
-		case GAME_FINISHED:
-    		endGame(playerId);
-    		break;
-	
-		default:
-			sendError(playerId, "INVALID_MESSAGE", "아직 연결하지 않은 요청입니다.");
-			break;
-		}
-
-	}
-
-	private void joinRoom(String playerId, String roomCode) {
+	public void joinRoom(String playerId, String roomCode) {
 		if (roomCode == null || roomCode.isBlank()) {
 			sendError(playerId, "INVALID_MESSAGE", "방 코드를 입력해야 합니다.");
 			return;
@@ -247,7 +216,7 @@ public class GameServer {
 		sendTo(playerId, response);
 	}
 
-	private void createRoom(String playerId) {
+	public void createRoom(String playerId) {
 		
 		Player player = new Player(playerId);
 		GameRoom room;
@@ -264,7 +233,7 @@ public class GameServer {
 		System.out.println("방 생성 완료: " + room.getRoomCode() + " / 인원: " + room.getPlayers().size());
 	}
 
-	private void getCategories(String playerId) {
+	public void getCategories(String playerId) {
 		Message response = new Message();
 		response.setType(MessageType.CATEGORY_LIST);
 		response.setCategories(gameService.getCategories());
@@ -272,7 +241,7 @@ public class GameServer {
 		sendTo(playerId, response);
 	}
 
-	private void selectCategory(String playerId, String category) {
+	public void selectCategory(String playerId, String category) {
 		GameRoom room = gameRoomService.findRoomByPlayerId(playerId);
 
 		if (room == null) {
@@ -308,7 +277,7 @@ public class GameServer {
 		sendRoomUpdated(room);
 	}
 
-	private void startGame(String playerId) {
+	public void startGame(String playerId) {
 		GameRoom room = gameRoomService.findRoomByPlayerId(playerId);
 
 		if (room == null) {
@@ -342,7 +311,7 @@ public class GameServer {
 		}
 	}
 	
-	private void leaveRoom(String playerId) {
+	public void leaveRoom(String playerId) {
 	    if (!handlePlayerDeparture(playerId, false)) {
 	        sendError(
 	                playerId,
@@ -361,14 +330,8 @@ public class GameServer {
 	            return false;
 	        }
 
-	        boolean wasHost =
-	                Objects.equals(playerId, room.getHostPlayerId());
-
-	        boolean shouldClose =
-	                gameRoomService.shouldCloseRoomOnLeave(
-	                        room,
-	                        playerId
-	                );
+	        boolean wasHost = Objects.equals(playerId, room.getHostPlayerId());
+	        boolean shouldClose = gameRoomService.shouldCloseRoomOnLeave(room, playerId);
 
 	        if (disconnected) {
 	            for (Player player : room.getPlayers()) {
@@ -447,7 +410,7 @@ public class GameServer {
 		sendToPlayers(targets, abortedMsg);
 	}
 
-	private void handleGameRequest(String playerId, Message message) {
+	public void handleGameRequest(String playerId, Message message, BiConsumer<GameRoom, GameService> action) {
 
 		GameRoom room = gameRoomService.findRoomByPlayerId(playerId);
 
@@ -456,7 +419,6 @@ public class GameServer {
 			return;
 		}
 
-		// GameService 타이머 처리와 같은 잠금 사용
 		synchronized (gameService) {
 			GameRound round = room.getCurrentRound();
 
@@ -472,37 +434,7 @@ public class GameServer {
 			}
 
 			try {
-				switch (message.getType()) {
-				case SUBMIT_TEXT:
-					gameService.submitText(room, playerId, message.getTextDescription());
-					System.out.println("[설명 제출] 방: " + room.getRoomCode());
-					break;
-
-				case SUBMIT_DRAWING:
-					gameService.submitDrawing(room, playerId, message.getDrawingData());
-					System.out.println("[그림 제출] 방: " + room.getRoomCode());
-					break;
-
-				case SUBMIT_ANSWER:
-					gameService.submitAnswer(room, playerId, message.getSubmittedAnswer());
-					System.out.println("[정답 제출] 방: " + room.getRoomCode());
-					break;
-
-				case SAVE_TEXT_PROGRESS:
-					gameService.saveTextProgress(room, playerId, message.getTextDescription());
-					break;
-
-				case SAVE_DRAWING_PROGRESS:
-					gameService.saveDrawingProgress(room, playerId, message.getDrawingData());
-					break;
-
-				case SAVE_ANSWER_PROGRESS:
-					gameService.saveAnswerProgress(room, playerId, message.getSubmittedAnswer());
-					break;
-
-				default:
-					throw new IllegalArgumentException("지원하지 않는 게임 요청입니다.");
-				}
+				action.accept(room, gameService);
 
 			} catch (SecurityException e) {
 				sendError(playerId, "INVALID_ROLE", e.getMessage());
@@ -529,7 +461,7 @@ public class GameServer {
 				|| type == MessageType.SAVE_ANSWER_PROGRESS;
 	}
 
-	private void continueResponse(String playerId, Message message) {
+	public void continueResponse(String playerId, Message message) {
 
 		if (!message.isAgree()) {
 			return;
@@ -552,7 +484,7 @@ public class GameServer {
 
 	}
 
-	private void restartGame(String playerId) {
+	public void restartGame(String playerId) {
 	    GameRoom room = gameRoomService.findRoomByPlayerId(playerId);
 
     	if (room == null) {
@@ -580,7 +512,7 @@ public class GameServer {
 		}
 	}
 
-	private void endGame(String playerId) {
+	public void endGame(String playerId) {
 		GameRoom room = gameRoomService.findRoomByPlayerId(playerId);
 
 		if (room == null) {
@@ -596,4 +528,14 @@ public class GameServer {
 			sendError(playerId, "INVALID_PHASE", e.getMessage());
 		}
 	}
+	
+	public void handleChatMessage(String playerId, Message message) {
+	    chatService.handleChatMessage(playerId, message);
+	}
+
+	public void disconnectClient(String playerId) {
+	    clientManager.closeClient(playerId);
+	}
+	
+	
 }
