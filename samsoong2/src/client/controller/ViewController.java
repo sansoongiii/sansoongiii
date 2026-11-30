@@ -124,18 +124,8 @@ public class ViewController {
 
                 case ROOM_LEFT:
                 case GAME_ABORTED:
-                    gameFrame.stopCountdown();
-                    JOptionPane.showMessageDialog(gameFrame, message.getNotice());
-                    gameFrame.getWaitingRoomPanel().setHost(false);
-                    gameFrame.getRoomEntryPanel().setButtonsEnabled(true);
-                    gameFrame.showRoomEntry();
-                    break;
-
                 case GAME_FINISHED:
-                    gameFrame.stopCountdown();
-                    JOptionPane.showMessageDialog(gameFrame, message.getNotice());
-                    gameFrame.dispose();
-                    client.close();
+                	returnToLobby(message.getNotice());
                     break;
 
                 default:
@@ -271,6 +261,16 @@ public class ViewController {
             gameFrame.dispose();
             client.close();
         }
+    }
+    
+    private void returnToLobby(String notice) {
+        gameFrame.stopCountdown();
+        if (notice != null) {
+            JOptionPane.showMessageDialog(gameFrame, notice);
+        }
+        gameFrame.getWaitingRoomPanel().setHost(false);
+        gameFrame.getRoomEntryPanel().setButtonsEnabled(true);
+        gameFrame.showRoomEntry();
     }
 
     private void setRoleInputEnabled(String role, String phase, boolean allowActive) {
@@ -515,7 +515,7 @@ public class ViewController {
         gameFrame.getPostGamePanel().setEndListener(() -> {
             int choice = JOptionPane.showConfirmDialog(
                 gameFrame,
-                "정말 게임을 종료하시겠습니까?",
+                "게임을 종료하고 로비로 돌아가시겠습니까?",
                 "게임 종료",
                 JOptionPane.YES_NO_OPTION
             );
@@ -525,7 +525,7 @@ public class ViewController {
             }
 
             try {
-            	connectionController.endGame();
+                connectionController.endGame();
             } catch (IOException ex) {
                 JOptionPane.showMessageDialog(
                     gameFrame,
