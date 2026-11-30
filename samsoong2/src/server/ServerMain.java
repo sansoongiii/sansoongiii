@@ -2,6 +2,7 @@ package server;
 
 import java.io.IOException;
 
+import server.network.ClientManager;
 import server.network.GameServer;
 import server.repo.PlayerRepository;
 import server.repo.QuizRepository;
@@ -38,6 +39,8 @@ public class ServerMain {
         CheckAnswerService checkAnswerService = new CheckAnswerService();
         RoundResultService roundResultService = new RoundResultService(checkAnswerService, submissionValidator);
         
+        ClientManager clientManager = new ClientManager();
+        
         GameServer server = new GameServer(
                 roleAssignmentService,
                 gameWordService,
@@ -45,7 +48,8 @@ public class ServerMain {
                 gameTimerService,
                 gameRoomService,
                 gameRecordService,
-                roundResultService
+                roundResultService,
+                clientManager
         );
 
         try {

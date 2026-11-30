@@ -1,17 +1,14 @@
 package server.network;
 
-import common.GameMessageSender;
 import common.GamePhase;
 import common.Message;
 import common.MessageType;
 import common.Protocol;
 
-import java.util.Map;
 import java.util.Objects;
 import java.util.List;
 import java.util.ArrayList;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 import java.io.IOException;
 import java.net.ServerSocket;
 import java.net.Socket;
@@ -30,7 +27,7 @@ import server.model.GameRoom;
 import server.model.GameRound;
 import server.model.Player;
 
-public class GameServer implements GameMessageSender {
+public class GameServer {
 
 	private ServerSocket serverSocket;
 	private volatile boolean running = false;
@@ -39,17 +36,19 @@ public class GameServer implements GameMessageSender {
 	private final GameService gameService;
 	private final ChatService chatService;
 	private GameTimerService gameTimerService;
-	private final Map<String, ClientHandler> clients = new ConcurrentHashMap<>();
-
+	private final ClientManager clientManager;
+	
 	public GameServer(RoleAssignmentService roleAssignmentService, GameWordService gameWordService,
 			SubmissionValidator submissionValidator, GameTimerService gameTimerService, 
-			GameRoomService gameRoomService, GameRecordService gameRecordService, RoundResultService roundResultService) {
+			GameRoomService gameRoomService, GameRecordService gameRecordService, 
+			RoundResultService roundResultService, ClientManager clientManager) {
 
+		this.clientManager = Objects.requireNonNull(clientManager);
 		this.gameRoomService = Objects.requireNonNull(gameRoomService);
 		this.gameTimerService = Objects.requireNonNull(gameTimerService);
-		this.chatService = new ChatService(gameRoomService, this);
+		this.chatService = new ChatService(gameRoomService, this.clientManager);
 		this.gameService = new GameService(roleAssignmentService, gameWordService, submissionValidator,
-				gameTimerService, this, gameRecordService, roundResultService);
+				gameTimerService, this.clientManager, gameRecordService, roundResultService);
 	}
 
 	public void start() throws IOException {
@@ -73,7 +72,7 @@ public class GameServer implements GameMessageSender {
 
 			// ClientHandler 생성 및 연결 목록 등록
 			ClientHandler handler = new ClientHandler(playerId, socket, this);
-			clients.put(playerId, handler);
+			clientManager.register(playerId, handler);
 
 			// 별도 스레드에서 실행
 			Thread thread = new Thread(handler);
@@ -111,9 +110,7 @@ public class GameServer implements GameMessageSender {
 			}
 		}
 
-		ClientHandler removed = clients.remove(playerId);
-
-		if (removed != null) {
+		if (clientManager.unregister(playerId)) {
 			System.out.println("연결 목록에서 제거: " + playerId);
 		}
 	}
@@ -257,33 +254,18 @@ public class GameServer implements GameMessageSender {
 			}
 		}
 
-		for (ClientHandler handler : new ArrayList<>(clients.values())) {
-
-			handler.close();
-		}
-
+		clientManager.closeAll();
 		gameTimerService.close();
 
 		System.out.println("서버 종료 완료");
 	}
 
-	@Override
 	public void sendTo(String playerId, Message message) {
-		ClientHandler handler = clients.get(playerId);
-
-		if (handler == null) {
-			System.out.println("전송 대상이 없습니다: " + playerId);
-			return;
-		}
-
-		handler.send(message);
+		clientManager.sendTo(playerId, message);
 	}
 
-	@Override
 	public void sendToPlayers(Iterable<String> playerIds, Message message) {
-		for (String playerId : playerIds) {
-			sendTo(playerId, message);
-		}
+		clientManager.sendToPlayers(playerIds, message);
 	}
 
 	private void sendError(String playerId, String errorCode, String notice) {
