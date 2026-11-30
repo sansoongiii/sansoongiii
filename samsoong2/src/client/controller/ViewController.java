@@ -201,9 +201,12 @@ public class ViewController {
             JOptionPane.ERROR_MESSAGE
         );
         String errorCode = message.getErrorCode();
+        
         if ("TEXT_VALIDATION_FAILED".equals(errorCode)) {
             // 제시어 검증 실패: 다시 입력할 수 있도록 활성화
             gameFrame.getTextWriterPanel().setInputEnabled(true);
+        } else if ("CHAT_TOO_LONG".equals(errorCode)) {
+            return;
         } else if ("ROOM_NOT_FOUND".equals(errorCode)
                 || "ROOM_FULL".equals(errorCode)
                 || "ALREADY_IN_ROOM".equals(errorCode)
