@@ -26,6 +26,7 @@ public class GameService {
     private final GameMessageSender gameMessageSender;
     private final GameRecordService gameRecordService;
     private final RoundResultService roundResultService;
+    private final GameRoomService gameRoomService;
     
     public GameService(
             RoleAssignmentService roleAssignmentService,
@@ -34,7 +35,8 @@ public class GameService {
             GameTimerService gameTimerService,
             GameMessageSender gameMessageSender,
             GameRecordService gameRecordService,
-            RoundResultService roundResultService) {
+            RoundResultService roundResultService,
+            GameRoomService gameRoomService) {
 
         this.roleAssignmentService = Objects.requireNonNull(roleAssignmentService);
         this.gameWordService = Objects.requireNonNull(gameWordService);
@@ -43,6 +45,7 @@ public class GameService {
         this.gameMessageSender = Objects.requireNonNull(gameMessageSender);
         this.gameRecordService = Objects.requireNonNull(gameRecordService);
         this.roundResultService = Objects.requireNonNull(roundResultService);
+        this.gameRoomService = Objects.requireNonNull(gameRoomService);
     }
 
     public List<String> getCategories() {
@@ -507,5 +510,40 @@ public class GameService {
                 );
             }
         }
+    }
+    
+    public synchronized void endGame(GameRoom room, String playerId) {
+        if (!Objects.equals(playerId, room.getHostPlayerId())) {
+            throw new SecurityException(
+                    "방장만 게임을 종료할 수 있습니다."
+            );
+        }
+
+        if (!GamePhase.FINISHED.name().equals(room.getPhase())) {
+            throw new IllegalStateException(
+                    "모든 라운드가 종료된 후 게임을 종료할 수 있습니다."
+            );
+        }
+
+        cancelRoomTimer(room);
+
+        List<String> playerIds = new ArrayList<>();
+
+        for (Player player : room.getPlayers()) {
+            playerIds.add(player.getPlayerId());
+        }
+
+        gameRoomService.removeRoom(room.getRoomCode());
+
+        Message roomLeft = new Message();
+        roomLeft.setType(MessageType.ROOM_LEFT);
+        roomLeft.setNotice("방장이 게임을 종료하여 로비로 이동합니다.");
+
+        gameMessageSender.sendToPlayers(playerIds, roomLeft);
+
+        System.out.println(
+                "게임 종료 처리 완료 (전원 로비 복귀): "
+                        + room.getRoomCode()
+        );
     }
 }

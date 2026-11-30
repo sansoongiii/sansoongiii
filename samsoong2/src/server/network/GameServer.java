@@ -573,34 +573,12 @@ public class GameServer {
 			return;
 		}
 
-		synchronized (gameService) {
-			if (!playerId.equals(room.getHostPlayerId())) {
-				sendError(playerId, "NOT_HOST", "방장만 게임을 종료할 수 있습니다.");
-				return;
-			}
-
-			if (!GamePhase.FINISHED.name().equals(room.getPhase())) {
-				sendError(playerId, "INVALID_PHASE", "모든 라운드가 종료된 후 게임을 종료할 수 있습니다.");
-				return;
-			}
-
-			gameService.cancelRoomTimer(room);
-
-			List<String> playerIds = new ArrayList<>();
-			for (Player player : room.getPlayers()) {
-				playerIds.add(player.getPlayerId());
-			}
-
-			// 방 제거
-			gameRoomService.removeRoom(room.getRoomCode());
-
-			// 모든 플레이어 로비로 이동
-			Message roomLeft = new Message();
-			roomLeft.setType(MessageType.ROOM_LEFT);
-			roomLeft.setNotice("방장이 게임을 종료하여 로비로 이동합니다.");
-			sendToPlayers(playerIds, roomLeft);
-
-			System.out.println("게임 종료 처리 완료 (전원 로비 복귀): " + room.getRoomCode());
+		try {
+			gameService.endGame(room, playerId);
+		} catch (SecurityException e) {
+			sendError(playerId, "NOT_HOST", e.getMessage());
+		} catch (IllegalStateException e) {
+			sendError(playerId, "INVALID_PHASE", e.getMessage());
 		}
 	}
 }

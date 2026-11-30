@@ -45,7 +45,7 @@ public class ServerMain {
         
         GameService gameService = new GameService(roleAssignmentService, 
         		gameWordService, submissionValidator, gameTimerService, 
-        		clientManager, gameRecordService, roundResultService);
+        		clientManager, gameRecordService, roundResultService, gameRoomService);
         
         ChatService chatService = new ChatService(gameRoomService, clientManager);
         
