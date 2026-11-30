@@ -371,9 +371,8 @@ public class ViewController {
 
         gameFrame.getResultPanel().setChatSendListener(content -> {
             try {
-                System.out.println("[채팅] 전송 시작");
                 connectionController.sendChatMessage(content);
-                System.out.println("[채팅] 전송 완료");
+                System.out.println("[채팅] 내용: "+content+" | 전송 완료");
             } catch (IOException ex) {
                 JOptionPane.showMessageDialog(
                     gameFrame,
