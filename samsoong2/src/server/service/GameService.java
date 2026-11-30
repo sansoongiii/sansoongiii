@@ -52,10 +52,17 @@ public class GameService {
         return gameWordService.getCategories();
     }
     
-    public synchronized GameRound startGame(GameRoom room,String category) {
+    public synchronized GameRound startGame(GameRoom room,String playerId) {
+    	
+    	if (!Objects.equals(playerId, room.getHostPlayerId())) {
+            throw new SecurityException("방장만 게임을 시작할 수 있습니다.");
+        }
+    	
         if (!room.canStart()) {
             throw new IllegalStateException("플레이어 3명이 모두 입장해야 게임을 시작할 수 있습니다.");
         }
+        
+        String category = room.getCategory();
         if (category == null || category.isBlank()) {
             throw new IllegalArgumentException("카테고리를 정해야 시작할 수 있습니다.");
         }

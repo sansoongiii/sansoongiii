@@ -220,24 +220,17 @@ public class GameServer {
 			return;
 		}
 
-		if (!playerId.equals(room.getHostPlayerId())) {
-			sendError(playerId, "NOT_HOST", "방장만 게임을 시작할 수 있습니다.");
-			return;
-		}
-
 		try {
-			GameRound round = gameService.startGame(room, room.getCategory());
+			GameRound round = gameService.startGame(room, playerId);
 
 			System.out.println("게임 시작: " + room.getRoomCode() + " / 카테고리: " + room.getCategory() + " / 선택된 제시어: "
 					+ round.getAnswer());
 
+		} catch (SecurityException e) {
+		    sendError(playerId, "NOT_HOST", e.getMessage());
 		} catch (IllegalStateException e) {
 		    if (e.getMessage() != null && e.getMessage().contains("사용하지 않은 제시어")) {
-		        notifyRoomAbortedAndRemove(
-		            room,
-        		    "",
-           			"사용 가능한 제시어가 없어 게임이 종료되었습니다."
-        		);
+		        notifyRoomAbortedAndRemove( room,"","사용 가능한 제시어가 없어 게임이 종료되었습니다.");
 	        	return;
     		}
 			sendError(playerId, "START_FAILED", e.getMessage());
