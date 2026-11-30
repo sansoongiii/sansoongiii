@@ -225,7 +225,7 @@ public class ViewController {
 
         gameFrame.showPostGame(
             true,
-            message.getNotice()
+            "모든 라운드가 종료되었습니다. 다음 게임 진행 여부를 선택하세요."
         );
     }
 
@@ -234,7 +234,7 @@ public class ViewController {
 
         gameFrame.showPostGame(
             false,
-            message.getNotice()
+            "방장이 다음 게임 진행 여부를 선택하고 있습니다."
         );
     }
 

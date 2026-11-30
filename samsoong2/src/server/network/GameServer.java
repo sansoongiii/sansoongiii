@@ -613,15 +613,12 @@ public class GameServer implements GameMessageSender {
 					    // 방장에게 재시작 / 종료 선택 메시지
     					Message options = new Message();
     					options.setType(MessageType.POST_GAME_OPTIONS);
-    					options.setNotice("모든 라운드가 종료되었습니다. 다음 행동을 선택하세요.");
-
 					    sendTo(hostPlayerId, options);
 
 					    // 나머지 플레이어에게 대기 메시지
 					    Message waiting = new Message();
 					    waiting.setType(MessageType.WAITING_FOR_HOST);
-    					waiting.setNotice("방장이 다음 게임 진행 여부를 선택하고 있습니다.");
-
+						
 					    for (Player player : room.getPlayers()) {
 					        if (!player.getPlayerId().equals(hostPlayerId)) {
             					sendTo(player.getPlayerId(), waiting);

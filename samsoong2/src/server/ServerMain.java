@@ -14,7 +14,7 @@ public class ServerMain {
     public static void main(String[] args) {
 
         QuizRepository quizRepository = new QuizRepository();
-
+        
         GameWordService gameWordService =
                 new GameWordService(quizRepository);
 
