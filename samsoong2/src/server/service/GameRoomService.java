@@ -38,18 +38,33 @@ public class GameRoomService {
     //기존 게임방에 플레이어 입장
     public synchronized GameRoom joinRoom(String roomCode, Player player) {
         if (roomCode == null || roomCode.isBlank()) {
-            throw new IllegalArgumentException("방 코드는 필수입니다.");
+            throw new IllegalArgumentException("방 코드를 입력해야 합니다.");
         }
 
         Objects.requireNonNull(player, "플레이어 정보는 필수입니다.");
+        
+        if (findRoomByPlayerId(player.getPlayerId()) != null) {
+            throw new RoomException("ALREADY_IN_ROOM", "이미 방에 참여하고 있습니다.");
+        }
 
         GameRoom room = rooms.get(roomCode);
 
         if (room == null) {
-            throw new IllegalArgumentException("존재하지 않는 게임방입니다.");
+            throw new RoomException("ROOM_NOT_FOUND","존재하지 않는 게임방입니다.");
         }
 
-        room.addPlayer(player);
+        // GameRoom이 입장 조건을 검사하고 참가자를 추가
+        try {
+            room.addPlayer(player);
+        } catch (IllegalStateException e) {
+            String errorCode =
+                    !GamePhase.WAITING.name().equals(room.getPhase())
+                            ? "INVALID_PHASE"
+                            : "ROOM_FULL";
+
+            throw new RoomException(errorCode, e.getMessage());
+        }
+
 
         return room;
     }
@@ -138,5 +153,19 @@ public class GameRoomService {
                                 .equals(room.getPhase());
 
         return isHost || selectingCategory || gameInProgress;
+    }
+    
+    public static class RoomException extends IllegalStateException {
+
+        private final String errorCode;
+
+        public RoomException(String errorCode, String message) {
+            super(message);
+            this.errorCode = errorCode;
+        }
+
+        public String getErrorCode() {
+            return errorCode;
+        }
     }
 }

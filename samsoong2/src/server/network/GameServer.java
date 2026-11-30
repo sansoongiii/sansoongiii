@@ -79,35 +79,16 @@ public class GameServer {
 		}
 	}
 	
-	public void removeClient(String playerId) {
-	    try {
-	        handlePlayerDeparture(playerId, true);
-	    } finally {
-	        if (clientManager.unregister(playerId)) {
-	            System.out.println("연결 목록에서 제거: " + playerId);
-	        }
-	    }
-	}
+	public synchronized void handleMessage(String playerId,Message message) {
 
-	public synchronized void handleMessage(
-	        String playerId,
-	        Message message) {
-
-	    System.out.println(
-	            "요청 처리: " + message.getType()
-	                    + " / 참가자: " + playerId
-	    );
-
+	    System.out.println("요청 처리: " + message.getType()+ " / 참가자: " + playerId);
+	    
 	    ServerCommand command;
 
 	    try {
 	        command = commandFactory.create(message.getType());
 	    } catch (IllegalArgumentException e) {
-	        sendError(
-	                playerId,
-	                "INVALID_MESSAGE",
-	                "아직 연결하지 않은 요청입니다."
-	        );
+	        sendError(playerId, "INVALID_MESSAGE", "아직 연결하지 않은 요청입니다.");
 	        return;
 	    }
 
@@ -115,35 +96,14 @@ public class GameServer {
 	} 
 
 	public void joinRoom(String playerId, String roomCode) {
-		if (roomCode == null || roomCode.isBlank()) {
-			sendError(playerId, "INVALID_MESSAGE", "방 코드를 입력해야 합니다.");
-			return;
-		}
-
-		if (gameRoomService.findRoomByPlayerId(playerId) != null) {
-			sendError(playerId, "ALREADY_IN_ROOM", "이미 방에 참여하고 있습니다.");
-			return;
-		}
-
-		String code = roomCode.trim();
-		GameRoom room = gameRoomService.getRoom(code);
-
-		if (room == null) {
-			sendError(playerId, "ROOM_NOT_FOUND", "존재하지 않는 방 코드입니다.");
-			return;
-		}
-
+		
+		GameRoom room;
+		
 		try {
-			Player player = new Player(playerId);
-
-			gameRoomService.joinRoom(code, player);
-
-		} catch (IllegalStateException e) {
-			String errorCode = room.getPlayers().size() >= 3 ? "ROOM_FULL" : "INVALID_PHASE";
-
-			sendError(playerId, errorCode, e.getMessage());
+			room = gameRoomService.joinRoom(roomCode, new Player(playerId));
+		} catch (GameRoomService.RoomException e) {
+			sendError(playerId, e.getErrorCode(), e.getMessage());
 			return;
-
 		} catch (IllegalArgumentException e) {
 			sendError(playerId, "INVALID_MESSAGE", e.getMessage());
 			return;
@@ -164,7 +124,6 @@ public class GameServer {
 
 	private void sendRoomUpdated(GameRoom room) {
 		List<Player> players = room.getPlayers();
-
 		List<String> playerIds = new ArrayList<>();
 
 		for (Player player : players) {
@@ -535,6 +494,16 @@ public class GameServer {
 
 	public void disconnectClient(String playerId) {
 	    clientManager.closeClient(playerId);
+	}
+	
+	public void removeClient(String playerId) {
+	    try {
+	        handlePlayerDeparture(playerId, true);
+	    } finally {
+	        if (clientManager.unregister(playerId)) {
+	            System.out.println("연결 목록에서 제거: " + playerId);
+	        }
+	    }
 	}
 	
 	
