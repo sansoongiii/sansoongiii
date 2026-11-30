@@ -25,6 +25,7 @@ public class GameService {
     private final GameTimerService gameTimerService;
     private final GameMessageSender gameMessageSender;
     private final GameRecordService gameRecordService;
+    private final RoundResultService roundResultService;
     
     public GameService(
             RoleAssignmentService roleAssignmentService,
@@ -32,7 +33,8 @@ public class GameService {
             SubmissionValidator submissionValidator,
             GameTimerService gameTimerService,
             GameMessageSender gameMessageSender,
-            GameRecordService gameRecordService) {
+            GameRecordService gameRecordService,
+            RoundResultService roundResultService) {
 
         this.roleAssignmentService = Objects.requireNonNull(roleAssignmentService);
         this.gameWordService = Objects.requireNonNull(gameWordService);
@@ -40,6 +42,7 @@ public class GameService {
         this.gameTimerService = Objects.requireNonNull(gameTimerService);
         this.gameMessageSender = Objects.requireNonNull(gameMessageSender);
         this.gameRecordService = Objects.requireNonNull(gameRecordService);
+        this.roundResultService = Objects.requireNonNull(roundResultService);
     }
 
     public List<String> getCategories() {
@@ -236,27 +239,8 @@ public class GameService {
         round.updateSubmittedAnswer(submittedAnswer);
     }
     
-    public RoundResult createRoundResult(GameRoom room) {
-        GameRound round = getCurrentRound(room);
-
-        submissionValidator.validatePhase(
-            round, GamePhase.ROUND_RESULT.name()
-        );
-
-        boolean correct =round.matchesAnswer(round.getSubmittedAnswer());
-
-        return new RoundResult(
-            round.getRoundNumber(),
-            getAnswerForResult(round),
-            round.getTextDescription(),
-            round.getDrawingData(),
-            round.getSubmittedAnswer(),
-            correct
-        );
-    }
-    
     private void sendRoundResult(GameRoom room) {
-        RoundResult result = createRoundResult(room);
+        RoundResult result = roundResultService.createRoundResult(room);
 
         for (Player player : room.getPlayers()) {
             Message message = new Message();
@@ -420,17 +404,6 @@ public class GameService {
         }
 
         return round;
-    }
-    private String getAnswerForResult(GameRound round) {
-        return round.getAssignments().entrySet()
-            .stream()
-            .filter(entry ->
-                PlayerRole.TEXT_WRITER.name().equals(entry.getValue()))
-            .map(entry -> round.getAnswerFor(entry.getKey()))
-            .findFirst()
-            .orElseThrow(() -> new IllegalStateException(
-                "설명 작성자를 찾을 수 없습니다."
-            ));
     }
     
     private void sendPhaseStarted(GameRoom room, GameRound round, String phase) {

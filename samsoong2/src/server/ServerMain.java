@@ -5,11 +5,13 @@ import java.io.IOException;
 import server.network.GameServer;
 import server.repo.PlayerRepository;
 import server.repo.QuizRepository;
+import server.service.CheckAnswerService;
 import server.service.GameRecordService;
 import server.service.GameRoomService;
 import server.service.GameTimerService;
 import server.service.GameWordService;
 import server.service.RoleAssignmentService;
+import server.service.RoundResultService;
 import server.service.SubmissionValidator;
 
 public class ServerMain {
@@ -33,6 +35,8 @@ public class ServerMain {
         GameRoomService gameRoomService = new GameRoomService();
         PlayerRepository playerRepository = new PlayerRepository();
         GameRecordService gameRecordService = new GameRecordService(playerRepository);
+        CheckAnswerService checkAnswerService = new CheckAnswerService();
+        RoundResultService roundResultService = new RoundResultService(checkAnswerService, submissionValidator);
         
         GameServer server = new GameServer(
                 roleAssignmentService,
@@ -40,7 +44,8 @@ public class ServerMain {
                 submissionValidator,
                 gameTimerService,
                 gameRoomService,
-                gameRecordService
+                gameRecordService,
+                roundResultService
         );
 
         try {

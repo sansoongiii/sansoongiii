@@ -23,6 +23,7 @@ import server.service.GameService;
 import server.service.GameTimerService;
 import server.service.GameWordService;
 import server.service.RoleAssignmentService;
+import server.service.RoundResultService;
 import server.service.SubmissionValidator;
 import server.model.GameRoom;
 import server.model.GameRound;
@@ -40,12 +41,12 @@ public class GameServer implements GameMessageSender {
 
 	public GameServer(RoleAssignmentService roleAssignmentService, GameWordService gameWordService,
 			SubmissionValidator submissionValidator, GameTimerService gameTimerService, 
-			GameRoomService gameRoomService, GameRecordService gameRecordService) {
+			GameRoomService gameRoomService, GameRecordService gameRecordService, RoundResultService roundResultService) {
 
 		this.gameRoomService = Objects.requireNonNull(gameRoomService);
 		this.gameTimerService = Objects.requireNonNull(gameTimerService);
 		this.gameService = new GameService(roleAssignmentService, gameWordService, submissionValidator,
-				gameTimerService, this, gameRecordService);
+				gameTimerService, this, gameRecordService, roundResultService);
 	}
 
 	public void start() throws IOException {
