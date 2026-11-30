@@ -365,7 +365,7 @@ public class GameService {
     }
     
     // 플레이어 연결 종료로 게임 중단
-    public synchronized void abortGame(GameRoom room, String disconnectedPlayerId) {
+    public synchronized void abortGame(GameRoom room, String disconnectedPlayerId, String notice) {
 
         cancelRoomTimer(room);
 
@@ -392,12 +392,25 @@ public class GameService {
 
             Message message = new Message();
             message.setType(MessageType.GAME_ABORTED);
-            message.setNotice("다른 플레이어의 연결이 끊겨 게임이 중단되었습니다.");
+            message.setNotice(notice);
 
             gameMessageSender.sendTo(player.getPlayerId(), message);
         }
     }
     
+    public synchronized boolean abortGameIfRunning(
+            GameRoom room,
+            String playerId,
+            String notice) {
+
+        if (room.getCurrentRound() == null
+                || GamePhase.FINISHED.name().equals(room.getPhase())) {
+            return false;
+        }
+
+        abortGame(room, playerId, notice);
+        return true;
+    }
     private GameRound getCurrentRound(GameRoom room) {
 
         GameRound round = room.getCurrentRound();
@@ -545,5 +558,23 @@ public class GameService {
                 "게임 종료 처리 완료 (전원 로비 복귀): "
                         + room.getRoomCode()
         );
+    }
+    
+    public synchronized void restartGame(GameRoom room, String playerId) {
+        if (!Objects.equals(playerId, room.getHostPlayerId())) {
+            throw new SecurityException(
+                    "방장만 재시작할 수 있습니다."
+            );
+        }
+
+        if (!GamePhase.FINISHED.name().equals(room.getPhase())) {
+            throw new IllegalStateException(
+                    "게임이 모두 종료된 후 재시작할 수 있습니다."
+            );
+        }
+
+        room.resetForRestart();
+
+        System.out.println("게임 재시작 준비: " + room.getRoomCode());
     }
 }

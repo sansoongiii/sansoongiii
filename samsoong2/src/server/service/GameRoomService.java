@@ -7,6 +7,7 @@ import java.util.UUID;
 
 import server.model.GameRoom;
 import server.model.Player;
+import common.GamePhase;
 
 public class GameRoomService {
 
@@ -34,7 +35,6 @@ public class GameRoomService {
         return room;
     }
     
-
     //기존 게임방에 플레이어 입장
     public synchronized GameRoom joinRoom(String roomCode, Player player) {
         if (roomCode == null || roomCode.isBlank()) {
@@ -54,8 +54,6 @@ public class GameRoomService {
         return room;
     }
     
-    
-
     //방 코드로 게임방 조회
     public synchronized GameRoom getRoom(String roomCode) {
         if (roomCode == null || roomCode.isBlank()) {
@@ -111,11 +109,34 @@ public class GameRoomService {
         }
 
         room.removePlayer(playerId);
+        
+        if (room.getPlayers().size() < 3) {
+            room.resetCategory();
+        }
 
         if (room.getPlayers().isEmpty()) {
             rooms.remove(room.getRoomCode());
         }
 
         return room;
+    }
+    
+    public synchronized boolean shouldCloseRoomOnLeave(
+            GameRoom room,
+            String playerId) {
+
+        boolean isHost =
+                Objects.equals(playerId, room.getHostPlayerId());
+
+        boolean selectingCategory =
+                room.getCurrentRound() == null
+                        && room.getPlayers().size() == 3;
+
+        boolean gameInProgress =
+                room.getCurrentRound() != null
+                        && !GamePhase.FINISHED.name()
+                                .equals(room.getPhase());
+
+        return isHost || selectingCategory || gameInProgress;
     }
 }

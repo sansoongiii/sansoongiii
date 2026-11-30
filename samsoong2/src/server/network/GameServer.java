@@ -74,38 +74,15 @@ public class GameServer {
 			System.out.println("클라이언트 접속: " + playerId);
 		}
 	}
-
+	
 	public void removeClient(String playerId) {
-		GameRoom room = gameRoomService.findRoomByPlayerId(playerId);
-
-		if (room != null) {
-			boolean wasHost = playerId.equals(room.getHostPlayerId());
-			boolean inCategorySelection = room.getCurrentRound() == null && room.getPlayers().size() == 3;
-			
-			for (Player player : room.getPlayers()) {
-				if (player.getPlayerId().equals(playerId)) {
-					player.setConnected(false);
-					break;
-				}
-			}
-
-			if (room.getCurrentRound() != null && !GamePhase.FINISHED.name().equals(room.getPhase())) {
-				gameService.abortGame(room, playerId);
-				gameRoomService.removeRoom(room.getRoomCode());
-			} else if (inCategorySelection || wasHost) {
-				String notice = wasHost ? "방장이 나가 방이 종료되었습니다." : "다른 플레이어의 연결이 끊겨 방이 종료되었습니다.";
-				notifyRoomAbortedAndRemove(room, playerId, notice);
-			} else {
-				gameRoomService.leaveRoom(playerId);
-				if (!room.getPlayers().isEmpty()) {
-					sendRoomUpdated(room);
-				}
-			}
-		}
-
-		if (clientManager.unregister(playerId)) {
-			System.out.println("연결 목록에서 제거: " + playerId);
-		}
+	    try {
+	        handlePlayerDeparture(playerId, true);
+	    } finally {
+	        if (clientManager.unregister(playerId)) {
+	            System.out.println("연결 목록에서 제거: " + playerId);
+	        }
+	    }
 	}
 
 	public synchronized void handleMessage(String playerId, Message message) {
@@ -190,7 +167,6 @@ public class GameServer {
 		try {
 			Player player = new Player(playerId);
 
-			// 정원·게임 진행 상태 등의 입장 검증은 A의 코드가 처리
 			gameRoomService.joinRoom(code, player);
 
 		} catch (IllegalStateException e) {
@@ -367,44 +343,93 @@ public class GameServer {
 	}
 	
 	private void leaveRoom(String playerId) {
-		GameRoom room = gameRoomService.findRoomByPlayerId(playerId);
-
-		if (room == null) {
-			sendError(playerId, "NOT_IN_ROOM", "참여 중인 방이 없습니다.");
-			return;
-		}
-
-		boolean wasHost = playerId.equals(room.getHostPlayerId());
-		boolean inCategorySelection = room.getCurrentRound() == null && room.getPlayers().size() == 3;
-
-		if (inCategorySelection || (wasHost && room.getCurrentRound() == null)) {
-			String notice = wasHost ? "방장이 나가 방이 종료되었습니다." : "다른 플레이어가 나가 방이 종료되었습니다.";
-			notifyRoomAbortedAndRemove(room, playerId, notice);
-
-			Message leftMsg = new Message();
-			leftMsg.setType(MessageType.ROOM_LEFT);
-			leftMsg.setNotice("방에서 나갔습니다.");
-			sendTo(playerId, leftMsg);
-			return;
-		}
-
-		gameRoomService.leaveRoom(playerId);
-		
-		if (room.getPlayers().size() < 3) {
-			room.resetCategory();
-		}
-
-		Message leftMsg = new Message();
-		leftMsg.setType(MessageType.ROOM_LEFT);
-		leftMsg.setNotice("방에서 나갔습니다.");
-		sendTo(playerId, leftMsg);
-
-		if (!room.getPlayers().isEmpty()) {
-			sendRoomUpdated(room);
-		}
-
-		System.out.println("방 퇴장 완료: " + room.getRoomCode() + " / 남은 인원: " + room.getPlayers().size());
+	    if (!handlePlayerDeparture(playerId, false)) {
+	        sendError(
+	                playerId,
+	                "NOT_IN_ROOM",
+	                "참여 중인 방이 없습니다."
+	        );
+	    }
 	}
+	
+	private boolean handlePlayerDeparture(String playerId, boolean disconnected) {
+
+	    synchronized (gameService) {
+	        GameRoom room = gameRoomService.findRoomByPlayerId(playerId);
+
+	        if (room == null) {
+	            return false;
+	        }
+
+	        boolean wasHost =
+	                Objects.equals(playerId, room.getHostPlayerId());
+
+	        boolean shouldClose =
+	                gameRoomService.shouldCloseRoomOnLeave(
+	                        room,
+	                        playerId
+	                );
+
+	        if (disconnected) {
+	            for (Player player : room.getPlayers()) {
+	                if (player.getPlayerId().equals(playerId)) {
+	                    player.setConnected(false);
+	                    break;
+	                }
+	            }
+	        }
+
+	        String gameNotice = disconnected
+	                ? "다른 플레이어의 연결이 끊겨 게임이 중단되었습니다."
+	                : "다른 플레이어가 나가 게임이 중단되었습니다.";
+
+	        boolean gameAborted = gameService.abortGameIfRunning(
+	                room,
+	                playerId,
+	                gameNotice
+	        );
+
+	        if (shouldClose) {
+	            if (gameAborted) {
+	                // 게임 중단 안내는 GameService에서 이미 전송
+	                gameRoomService.removeRoom(room.getRoomCode());
+	            } else {
+	                String notice;
+
+	                if (wasHost) {
+	                    notice = "방장이 나가 방이 종료되었습니다.";
+	                } else if (disconnected) {
+	                    notice = "다른 플레이어의 연결이 끊겨 방이 종료되었습니다.";
+	                } else {
+	                    notice = "다른 플레이어가 나가 방이 종료되었습니다.";
+	                }
+
+	                notifyRoomAbortedAndRemove(
+	                        room,
+	                        playerId,
+	                        notice
+	                );
+	            }
+	        } else {
+	            gameRoomService.leaveRoom(playerId);
+
+	            if (!room.getPlayers().isEmpty()) {
+	                sendRoomUpdated(room);
+	            }
+	        }
+
+	        if (!disconnected) {
+	            Message response = new Message();
+	            response.setType(MessageType.ROOM_LEFT);
+	            response.setNotice("방에서 나갔습니다.");
+
+	            sendTo(playerId, response);
+	        }
+
+	        return true;
+	    }
+	}
+	
 
 	private void notifyRoomAbortedAndRemove(GameRoom room, String excludePlayerId, String notice) {
 		List<String> targets = new ArrayList<>();
@@ -535,30 +560,20 @@ public class GameServer {
         	return;
     	}
 		synchronized (gameService) {
-        	// 방장만 재시작 선택 가능
-        	if (!playerId.equals(room.getHostPlayerId())) {
-            	sendError(playerId, "NOT_HOST", "방장만 재시작할 수 있습니다.");
-            	return;
-        	}
-
-	        // 모든 라운드가 끝난 뒤에만 재시작 가능
-    	    if (!GamePhase.FINISHED.name().equals(room.getPhase())) {
-        	    sendError(playerId, "INVALID_PHASE", "게임이 모두 종료된 후 재시작할 수 있습니다.");
-            	return;
-        	}
-
+			
+			try {
+				gameService.restartGame(room, playerId);
+			} catch (SecurityException e) {
+	            sendError(playerId, "NOT_HOST", e.getMessage());
+	            return;
+	        } catch (IllegalStateException e) {
+	            sendError(playerId, "INVALID_PHASE", e.getMessage());
+	            return;
+	        }
+			
 	        try {
-    	        // 기존 방 상태 초기화
-        	    room.resetForRestart();
-
-	            System.out.println("게임 재시작 준비: " + room.getRoomCode());
-
-	            // 방장에게만 카테고리 목록 전송
-    	        getCategories(playerId);
-
-        	    // 기존 방과 플레이어 정보 유지
-            	sendRoomUpdated(room);
-
+	        	getCategories(playerId);
+	        	sendRoomUpdated(room);
         	} catch (IllegalStateException e) {
             	sendError(playerId, "RESTART_FAILED", e.getMessage());
         	}
