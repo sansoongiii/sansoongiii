@@ -97,7 +97,7 @@ public class GameService {
         return round;
     }
     
-    public synchronized GameRound startNextRound(GameRoom room) {
+    private synchronized GameRound startNextRound(GameRoom room) {
 
         GameRound previousRound = getCurrentRound(room);
 
@@ -118,7 +118,7 @@ public class GameService {
         );
     }
     
-    public synchronized int markPlayerReady(GameRoom room, String playerId) {
+    private synchronized int markPlayerReady(GameRoom room, String playerId) {
         GameRound round = getCurrentRound(room);
 
         submissionValidator.validatePhase(
@@ -452,6 +452,60 @@ public class GameService {
             }
 
             gameMessageSender.sendTo(playerId, message);
+        }
+    }
+    
+    public synchronized void confirmNextRound(
+            GameRoom room,
+            String playerId) {
+
+        GameRound round = getCurrentRound(room);
+        int agreedCount = markPlayerReady(room, playerId);
+
+        List<String> playerIds = new ArrayList<>();
+
+        for (Player player : room.getPlayers()) {
+            playerIds.add(player.getPlayerId());
+        }
+
+        Message status = new Message();
+        status.setType(MessageType.CONTINUE_STATUS);
+        status.setRoundNumber(round.getRoundNumber());
+        status.setAgreedCount(agreedCount);
+        status.setPlayerCount(playerIds.size());
+        status.setNotice("다음 라운드 진행 확인 중");
+
+        gameMessageSender.sendToPlayers(playerIds, status);
+
+        if (agreedCount != playerIds.size()) {
+            return;
+        }
+
+        GameRound nextRound = startNextRound(room);
+
+        if (nextRound == null) {
+            sendPostGameOptions(room);
+        }
+    }
+    
+    private void sendPostGameOptions(GameRoom room) {
+        String hostPlayerId = room.getHostPlayerId();
+
+        Message options = new Message();
+        options.setType(MessageType.POST_GAME_OPTIONS);
+
+        gameMessageSender.sendTo(hostPlayerId, options);
+
+        Message waiting = new Message();
+        waiting.setType(MessageType.WAITING_FOR_HOST);
+
+        for (Player player : room.getPlayers()) {
+            if (!player.getPlayerId().equals(hostPlayerId)) {
+                gameMessageSender.sendTo(
+                        player.getPlayerId(),
+                        waiting
+                );
+            }
         }
     }
 }

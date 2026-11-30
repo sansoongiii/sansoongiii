@@ -519,48 +519,8 @@ public class GameServer {
 
 		synchronized (gameService) {
 			try {
-				int agreedCount = gameService.markPlayerReady(room, playerId);
-
-				List<String> playerIds = new ArrayList<>();
-
-				for (Player player : room.getPlayers()) {
-					playerIds.add(player.getPlayerId());
-				}
-
-				Message status = new Message();
-				status.setType(MessageType.CONTINUE_STATUS);
-				status.setRoundNumber(room.getCurrentRound().getRoundNumber());
-				status.setAgreedCount(agreedCount);
-				status.setPlayerCount(playerIds.size());
-				status.setNotice("다음 라운드 진행 확인 중");
-
-				sendToPlayers(playerIds, status);
-
-				if (agreedCount == playerIds.size()) {
-					GameRound nextRound = gameService.startNextRound(room);
-
-					if (nextRound == null) {
-						String hostPlayerId = room.getHostPlayerId();
-
-					    // 방장에게 재시작 / 종료 선택 메시지
-    					Message options = new Message();
-    					options.setType(MessageType.POST_GAME_OPTIONS);
-					    sendTo(hostPlayerId, options);
-
-					    // 나머지 플레이어에게 대기 메시지
-					    Message waiting = new Message();
-					    waiting.setType(MessageType.WAITING_FOR_HOST);
-						
-					    for (Player player : room.getPlayers()) {
-					        if (!player.getPlayerId().equals(hostPlayerId)) {
-            					sendTo(player.getPlayerId(), waiting);
-        					}
-    					}
-					}
-				}
-
+				gameService.confirmNextRound(room, playerId);
 			} catch (IllegalArgumentException | IllegalStateException e) {
-
 				sendError(playerId, "CONTINUE_FAILED", e.getMessage());
 			}
 		}
