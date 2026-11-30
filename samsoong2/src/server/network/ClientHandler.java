@@ -100,7 +100,7 @@ public class ClientHandler implements Runnable {
         return playerId;
     }
 
-    public synchronized void close() {
+    public void close() {
         if (!closed.compareAndSet(false, true)) {
             return;
         }
