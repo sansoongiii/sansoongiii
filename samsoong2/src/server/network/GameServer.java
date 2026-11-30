@@ -152,6 +152,10 @@ public class GameServer implements GameMessageSender {
 			handleGameRequest(playerId, message);
 			break;
 
+		case CHAT_MESSAGE:
+    		handleChatMessage(playerId, message);
+    		break;
+
 		case CONTINUE_RESPONSE:
 			continueResponse(playerId, message);
 			break;
@@ -521,6 +525,51 @@ public class GameServer implements GameMessageSender {
 	private boolean isProgressRequest(MessageType type) {
 		return type == MessageType.SAVE_TEXT_PROGRESS || type == MessageType.SAVE_DRAWING_PROGRESS
 				|| type == MessageType.SAVE_ANSWER_PROGRESS;
+	}
+
+	private void handleChatMessage(String playerId, Message message) {
+		GameRoom room = gameRoomService.findRoomByPlayerId(playerId);
+
+	    if (room == null) {
+    	    sendError(playerId, "NOT_IN_ROOM", "참여 중인 방이 없습니다.");
+        	return;
+    	}
+
+	    GameRound round = room.getCurrentRound();
+
+	    if (round == null || !GamePhase.ROUND_RESULT.name().equals(room.getPhase())) {
+        	sendError(playerId, "INVALID_PHASE", "결과 화면에서만 채팅할 수 있습니다.");
+        	return;
+    	}
+
+	    String content = message.getChatContent();
+
+    	if (content == null || content.isBlank()) {
+        	return;
+    	}
+
+    	if (content.length() > 100) {
+        	sendError(playerId, "CHAT_TOO_LONG", "채팅은 100자 이하로 입력해 주세요.");
+        	return;
+    	}
+
+	    Message response = new Message();
+    	response.setType(MessageType.CHAT_RECEIVED);
+
+	    response.setPlayerId(playerId);
+    	response.setChatContent(content.trim());
+    	response.setRoundNumber(round.getRoundNumber());
+
+	    List<String> playerIds = new ArrayList<>();
+
+    	for (Player player : room.getPlayers()) {
+        	playerIds.add(player.getPlayerId());
+    	}
+
+    	// 같은 방의 세 명에게 모두 전송
+    	sendToPlayers(playerIds, response);
+
+    	System.out.println("[채팅] 방: " + room.getRoomCode() + " / 참가자: " + playerId + " / 내용: " + content);
 	}
 
 	private void continueResponse(String playerId, Message message) {

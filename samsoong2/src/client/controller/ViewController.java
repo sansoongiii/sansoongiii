@@ -99,6 +99,10 @@ public class ViewController {
                     handleRoundResult(message);
                     break;
 
+                case CHAT_RECEIVED:
+                    handleChatReceived(message);
+                    break;
+
                 case CONTINUE_STATUS:
                     gameFrame.getResultPanel().setContinueStatus(
                         message.getAgreedCount(),
@@ -216,6 +220,13 @@ public class ViewController {
             message.getDrawingData(),
             message.getSubmittedAnswer(),
             message.isCorrect()
+        );
+    }
+
+    private void handleChatReceived(Message message) {
+        gameFrame.getResultPanel().addChatMessage(
+            message.getPlayerId(),
+            message.getChatContent()
         );
     }
 
@@ -354,6 +365,20 @@ public class ViewController {
 
             } catch (IOException ex) {
                 JOptionPane.showMessageDialog(gameFrame, "정답 전송에 실패했습니다.");
+                ex.printStackTrace();
+            }
+        });
+
+        gameFrame.getResultPanel().setChatSendListener(content -> {
+            try {
+                System.out.println("[채팅] 전송 시작");
+                connectionController.sendChatMessage(content);
+                System.out.println("[채팅] 전송 완료");
+            } catch (IOException ex) {
+                JOptionPane.showMessageDialog(
+                    gameFrame,
+                    "채팅 전송에 실패했습니다."
+                );
                 ex.printStackTrace();
             }
         });

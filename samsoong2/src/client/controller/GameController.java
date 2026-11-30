@@ -85,6 +85,10 @@ public class GameController {
 		viewController.handleMessage(message);
 	}
 
+	public void onChatReceived(Message message) {
+    	viewController.handleMessage(message);
+	}
+
 	public void onContinueStatus(Message message) {
 		consoleView.onContinueStatus(message.getAgreedCount(), message.getPlayerCount(), message.getNotice());
 		viewController.handleMessage(message);

@@ -30,6 +30,7 @@ public class Message {
 
     private String errorCode;
     private String notice;
+    private String chatContent;
     
     public Message() {
        
@@ -213,6 +214,14 @@ public class Message {
 
     public void setNotice(String notice) {
         this.notice = notice;
+    }
+
+    public String getChatContent() {
+        return chatContent;
+    }
+
+    public void setChatContent(String chatContent) {
+        this.chatContent = chatContent;
     }
 }
   	

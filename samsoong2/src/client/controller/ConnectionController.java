@@ -152,4 +152,15 @@ public class ConnectionController {
         }
         gameClient.send(message);
     }
+
+    public void sendChatMessage(String content) throws IOException {
+        if (content == null || content.isBlank()) {
+            return;
+        }
+
+        Message message = createMessage(MessageType.CHAT_MESSAGE);
+        message.setChatContent(content.trim());
+
+        send(message);
+    }
 }
