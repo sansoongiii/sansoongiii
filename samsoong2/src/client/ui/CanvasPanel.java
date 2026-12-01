@@ -39,7 +39,7 @@ public class CanvasPanel extends JPanel {
         clearAll();
         
         saveTimer = new Timer(1000, e -> saveProgress());
-        saveTimer.setRepeats(false);
+        saveTimer.setRepeats(true);
 
         MouseAdapter mouse = new MouseAdapter() {
             @Override
@@ -66,6 +66,8 @@ public class CanvasPanel extends JPanel {
             @Override
             public void mouseReleased(MouseEvent e) {
                 lastPoint = null;
+                saveProgress();
+                scheduleSave();
             }
         };
 
@@ -192,15 +194,17 @@ public class CanvasPanel extends JPanel {
     public void setCanDraw(boolean canDraw) {
         this.canDraw = canDraw;
         this.lastPoint = null;
-        if (!canDraw) {
+        if (canDraw) {
+            saveTimer.start();
+        } else {
             saveTimer.stop();
         }
     }
     
     public void requestClearAll() {
         new EraseCommand(this, true).execute();
-        saveTimer.stop();
         saveProgress();
+        scheduleSave();
     }
     
     private void saveProgress() {

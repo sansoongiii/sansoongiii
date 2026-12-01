@@ -33,22 +33,25 @@ public class TextWriterPanel extends JPanel {
         descriptionArea.setWrapStyleWord(true);
         
         saveTimer = new Timer(5000, e -> saveProgress());
-        saveTimer.setRepeats(false);
+        saveTimer.setRepeats(true);
         
         descriptionArea.getDocument().addDocumentListener(
         	    new DocumentListener() {
         	        @Override
         	        public void insertUpdate(DocumentEvent e) {
+        	        	saveProgress();
         	            scheduleSave();
         	        }
 
         	        @Override
         	        public void removeUpdate(DocumentEvent e) {
+        	        	saveProgress();
         	        	scheduleSave();
         	        }
 
         	        @Override
         	        public void changedUpdate(DocumentEvent e) {
+        	        	saveProgress();
         	        	scheduleSave();
         	        }
         	    }
@@ -104,5 +107,10 @@ public class TextWriterPanel extends JPanel {
     public void setInputEnabled(boolean enabled) {
     	descriptionArea.setEditable(enabled);
         submitButton.setEnabled(enabled);
+        if (enabled) {
+            saveTimer.start();
+        } else {
+            saveTimer.stop();
+        }
     }
 }

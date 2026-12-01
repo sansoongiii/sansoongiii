@@ -40,23 +40,26 @@ public class AnswererPanel extends JPanel {
         submitButton = new JButton("정답 제출");
 
         saveTimer = new Timer(1000, e -> saveProgress());
-        saveTimer.setRepeats(false);
+        saveTimer.setRepeats(true);
 
         answerField.getDocument().addDocumentListener(
             new DocumentListener() {
                 @Override
                 public void insertUpdate(DocumentEvent e) {
-                    scheduleSave();
+                	saveProgress();
+                	scheduleSave();
                 }
 
                 @Override
                 public void removeUpdate(DocumentEvent e) {
-                    scheduleSave();
+                	saveProgress();
+                	scheduleSave();
                 }
 
                 @Override
                 public void changedUpdate(DocumentEvent e) {
-                    scheduleSave();
+                	saveProgress();
+                	scheduleSave();
                 }
             }
         );
@@ -174,5 +177,10 @@ public class AnswererPanel extends JPanel {
     public void setInputEnabled(boolean enabled) {
         answerField.setEditable(enabled);
         submitButton.setEnabled(enabled);
+        if (enabled) {
+            saveTimer.start();
+        } else {
+            saveTimer.stop();
+        }
     }
 }
