@@ -29,22 +29,22 @@ public class ServerCommandFactory {
         register(MessageType.SUBMIT_TEXT, (server, playerId, message) ->
                         server.handleGameRequest(playerId,message,
                         		(room, gameService) -> { 
+                                    System.out.println("[설명 제출] 방: " + room.getRoomCode());
                         			gameService.submitText(room, playerId, message.getTextDescription());
-                        			System.out.println("[설명 제출] 방: " + room.getRoomCode());
                                 }));
 
         register( MessageType.SUBMIT_DRAWING,(server, playerId, message) ->
                         server.handleGameRequest(playerId,message,
                                 (room, gameService) -> {
-                                    gameService.submitDrawing(room, playerId, message.getDrawingData());
                                     System.out.println("[그림 제출] 방: " + room.getRoomCode());
+                                    gameService.submitDrawing(room, playerId, message.getDrawingData());
                                 }));
 
         register( MessageType.SUBMIT_ANSWER, (server, playerId, message) ->
                         server.handleGameRequest( playerId, message,
                                 (room, gameService) -> {
-                                	gameService.submitAnswer(room, playerId, message.getSubmittedAnswer());
                                     System.out.println("[정답 제출] 방: " + room.getRoomCode());
+                                	gameService.submitAnswer(room, playerId, message.getSubmittedAnswer());
                                 }));
 
         register(MessageType.SAVE_TEXT_PROGRESS,(server, playerId, message) ->

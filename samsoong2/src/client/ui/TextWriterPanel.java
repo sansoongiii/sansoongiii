@@ -11,8 +11,6 @@ import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 import javax.swing.SwingConstants;
 import javax.swing.Timer;
-import javax.swing.event.DocumentEvent;
-import javax.swing.event.DocumentListener;
 
 public class TextWriterPanel extends JPanel {
 
@@ -32,27 +30,8 @@ public class TextWriterPanel extends JPanel {
         descriptionArea.setLineWrap(true);
         descriptionArea.setWrapStyleWord(true);
         
-        saveTimer = new Timer(500, e -> saveProgress());
-        saveTimer.setRepeats(false);
-        
-        descriptionArea.getDocument().addDocumentListener(
-        	    new DocumentListener() {
-        	        @Override
-        	        public void insertUpdate(DocumentEvent e) {
-        	            saveProgress();
-        	        }
-
-        	        @Override
-        	        public void removeUpdate(DocumentEvent e) {
-        	            saveProgress();
-        	        }
-
-        	        @Override
-        	        public void changedUpdate(DocumentEvent e) {
-        	            saveProgress();
-        	        }
-        	    }
-        	);
+        saveTimer = new Timer(5000, e -> saveProgress());
+        saveTimer.setRepeats(true);
 
         JPanel guidePanel = new JPanel(new BorderLayout(5, 5));
         guidePanel.add(new JLabel("제시어를 보고 설명을 입력하세요."), BorderLayout.NORTH);
@@ -64,10 +43,6 @@ public class TextWriterPanel extends JPanel {
         add(wordLabel, BorderLayout.NORTH);
         add(guidePanel, BorderLayout.CENTER);
         add(buttonPanel, BorderLayout.SOUTH);
-    }
-    
-    private void scheduleSave() {
-        saveTimer.restart();
     }
 
     private void saveProgress() {
@@ -104,5 +79,11 @@ public class TextWriterPanel extends JPanel {
     public void setInputEnabled(boolean enabled) {
     	descriptionArea.setEditable(enabled);
         submitButton.setEnabled(enabled);
+
+        if (enabled) {
+            saveTimer.start();
+        } else {
+            saveTimer.stop();
+        }
     }
 }
