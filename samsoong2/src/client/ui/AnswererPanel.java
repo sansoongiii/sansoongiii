@@ -19,8 +19,6 @@ import javax.swing.JTextField;
 import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 import javax.swing.Timer;
-import javax.swing.event.DocumentEvent;
-import javax.swing.event.DocumentListener;
 
 public class AnswererPanel extends JPanel {
 
@@ -39,28 +37,9 @@ public class AnswererPanel extends JPanel {
         answerField = new JTextField(20);
         submitButton = new JButton("정답 제출");
 
-        saveTimer = new Timer(500, e -> saveProgress());
-        saveTimer.setRepeats(false);
+        saveTimer = new Timer(5000, e -> saveProgress());
+        saveTimer.setRepeats(true);
 
-        answerField.getDocument().addDocumentListener(
-            new DocumentListener() {
-                @Override
-                public void insertUpdate(DocumentEvent e) {
-                    scheduleSave();
-                }
-
-                @Override
-                public void removeUpdate(DocumentEvent e) {
-                    scheduleSave();
-                }
-
-                @Override
-                public void changedUpdate(DocumentEvent e) {
-                    scheduleSave();
-                }
-            }
-        );
-        
         JPanel guidePanel = new JPanel(new BorderLayout(5, 5));
         guidePanel.add(new JLabel("그림을 보고 정답을 입력하세요.", SwingConstants.CENTER), BorderLayout.NORTH);
         guidePanel.add(drawingLabel, BorderLayout.CENTER);
@@ -79,10 +58,6 @@ public class AnswererPanel extends JPanel {
                 updateDrawingImage();
             }
         });
-    }
-
-    private void scheduleSave() {
-        saveTimer.restart();
     }
 
     private void saveProgress() {
@@ -174,5 +149,11 @@ public class AnswererPanel extends JPanel {
     public void setInputEnabled(boolean enabled) {
         answerField.setEditable(enabled);
         submitButton.setEnabled(enabled);
+
+        if (enabled) {
+            saveTimer.start();
+        } else {
+            saveTimer.stop();
+        }
     }
 }

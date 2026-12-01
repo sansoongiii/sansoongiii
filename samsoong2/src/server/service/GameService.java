@@ -275,6 +275,7 @@ public class GameService {
 
         // 이전 단계의 타이머 취소
         gameTimerService.cancelTimer(getTimerId(room, round, currentPhase));
+        gameTimerService.cancelTimer(getTimerId(room, round, currentPhase + "_FINAL"));
 
         round.setPhase(nextPhase);
         room.setPhase(nextPhase);
@@ -295,7 +296,6 @@ public class GameService {
         );
     }
 
-    // 시간 초과 처리
     private synchronized void handleTimeout(GameRoom room,GameRound round,String expectedPhase) {
 
         //타이머가 실행되기 전에 이미 단계가 바뀌었거나
@@ -313,6 +313,20 @@ public class GameService {
                 round.getRoundNumber(),
                 expectedPhase
         );
+
+        gameTimerService.startTimer(getTimerId(room, round, expectedPhase + "_FINAL"), 1, () -> handleFinalTimeout(room, round, expectedPhase));
+    }
+
+    // 최종 시간 초과 처리
+    private synchronized void handleFinalTimeout(GameRoom room,GameRound round,String expectedPhase) {
+
+        //타이머가 실행되기 전에 이미 단계가 바뀌었거나
+        //다른 라운드로 넘어갔다면 아무 작업도 하지 않음.
+        if (room.getCurrentRound() != round
+                || !expectedPhase.equals(round.getPhase())
+                || !expectedPhase.equals(room.getPhase())) {
+            return;
+        }
 
         switch (expectedPhase) {
         	case "TEXT_WRITING":
