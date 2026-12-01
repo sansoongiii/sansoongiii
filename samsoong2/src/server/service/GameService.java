@@ -25,6 +25,8 @@ public class GameService {
     private final GameTimerService gameTimerService;
     private final GameMessageSender gameMessageSender;
     private final GameRecordService gameRecordService;
+    private final RoundResultService roundResultService;
+    private final GameRoomService gameRoomService;
     
     public GameService(
             RoleAssignmentService roleAssignmentService,
@@ -32,7 +34,9 @@ public class GameService {
             SubmissionValidator submissionValidator,
             GameTimerService gameTimerService,
             GameMessageSender gameMessageSender,
-            GameRecordService gameRecordService) {
+            GameRecordService gameRecordService,
+            RoundResultService roundResultService,
+            GameRoomService gameRoomService) {
 
         this.roleAssignmentService = Objects.requireNonNull(roleAssignmentService);
         this.gameWordService = Objects.requireNonNull(gameWordService);
@@ -40,16 +44,25 @@ public class GameService {
         this.gameTimerService = Objects.requireNonNull(gameTimerService);
         this.gameMessageSender = Objects.requireNonNull(gameMessageSender);
         this.gameRecordService = Objects.requireNonNull(gameRecordService);
+        this.roundResultService = Objects.requireNonNull(roundResultService);
+        this.gameRoomService = Objects.requireNonNull(gameRoomService);
     }
 
     public List<String> getCategories() {
         return gameWordService.getCategories();
     }
     
-    public synchronized GameRound startGame(GameRoom room,String category) {
+    public synchronized GameRound startGame(GameRoom room,String playerId) {
+    	
+    	if (!Objects.equals(playerId, room.getHostPlayerId())) {
+            throw new SecurityException("방장만 게임을 시작할 수 있습니다.");
+        }
+    	
         if (!room.canStart()) {
             throw new IllegalStateException("플레이어 3명이 모두 입장해야 게임을 시작할 수 있습니다.");
         }
+        
+        String category = room.getCategory();
         if (category == null || category.isBlank()) {
             throw new IllegalArgumentException("카테고리를 정해야 시작할 수 있습니다.");
         }
@@ -94,7 +107,7 @@ public class GameService {
         return round;
     }
     
-    public synchronized GameRound startNextRound(GameRoom room) {
+    private synchronized GameRound startNextRound(GameRoom room) {
 
         GameRound previousRound = getCurrentRound(room);
 
@@ -115,7 +128,7 @@ public class GameService {
         );
     }
     
-    public synchronized int markPlayerReady(GameRoom room, String playerId) {
+    private synchronized int markPlayerReady(GameRoom room, String playerId) {
         GameRound round = getCurrentRound(room);
 
         submissionValidator.validatePhase(
@@ -236,27 +249,8 @@ public class GameService {
         round.updateSubmittedAnswer(submittedAnswer);
     }
     
-    public RoundResult createRoundResult(GameRoom room) {
-        GameRound round = getCurrentRound(room);
-
-        submissionValidator.validatePhase(
-            round, GamePhase.ROUND_RESULT.name()
-        );
-
-        boolean correct =round.matchesAnswer(round.getSubmittedAnswer());
-
-        return new RoundResult(
-            round.getRoundNumber(),
-            getAnswerForResult(round),
-            round.getTextDescription(),
-            round.getDrawingData(),
-            round.getSubmittedAnswer(),
-            correct
-        );
-    }
-    
     private void sendRoundResult(GameRoom room) {
-        RoundResult result = createRoundResult(room);
+        RoundResult result = roundResultService.createRoundResult(room);
 
         for (Player player : room.getPlayers()) {
             Message message = new Message();
@@ -378,7 +372,7 @@ public class GameService {
     }
     
     // 플레이어 연결 종료로 게임 중단
-    public synchronized void abortGame(GameRoom room, String disconnectedPlayerId) {
+    public synchronized void abortGame(GameRoom room, String disconnectedPlayerId, String notice) {
 
         cancelRoomTimer(room);
 
@@ -405,12 +399,25 @@ public class GameService {
 
             Message message = new Message();
             message.setType(MessageType.GAME_ABORTED);
-            message.setNotice("다른 플레이어의 연결이 끊겨 게임이 중단되었습니다.");
+            message.setNotice(notice);
 
             gameMessageSender.sendTo(player.getPlayerId(), message);
         }
     }
     
+    public synchronized boolean abortGameIfRunning(
+            GameRoom room,
+            String playerId,
+            String notice) {
+
+        if (room.getCurrentRound() == null
+                || GamePhase.FINISHED.name().equals(room.getPhase())) {
+            return false;
+        }
+
+        abortGame(room, playerId, notice);
+        return true;
+    }
     private GameRound getCurrentRound(GameRoom room) {
 
         GameRound round = room.getCurrentRound();
@@ -420,17 +427,6 @@ public class GameService {
         }
 
         return round;
-    }
-    private String getAnswerForResult(GameRound round) {
-        return round.getAssignments().entrySet()
-            .stream()
-            .filter(entry ->
-                PlayerRole.TEXT_WRITER.name().equals(entry.getValue()))
-            .map(entry -> round.getAnswerFor(entry.getKey()))
-            .findFirst()
-            .orElseThrow(() -> new IllegalStateException(
-                "설명 작성자를 찾을 수 없습니다."
-            ));
     }
     
     private void sendPhaseStarted(GameRoom room, GameRound round, String phase) {
@@ -480,5 +476,112 @@ public class GameService {
 
             gameMessageSender.sendTo(playerId, message);
         }
+    }
+    
+    public synchronized void confirmNextRound(
+            GameRoom room,
+            String playerId) {
+
+        GameRound round = getCurrentRound(room);
+        int agreedCount = markPlayerReady(room, playerId);
+
+        List<String> playerIds = new ArrayList<>();
+
+        for (Player player : room.getPlayers()) {
+            playerIds.add(player.getPlayerId());
+        }
+
+        Message status = new Message();
+        status.setType(MessageType.CONTINUE_STATUS);
+        status.setRoundNumber(round.getRoundNumber());
+        status.setAgreedCount(agreedCount);
+        status.setPlayerCount(playerIds.size());
+        status.setNotice("다음 라운드 진행 확인 중");
+
+        gameMessageSender.sendToPlayers(playerIds, status);
+
+        if (agreedCount != playerIds.size()) {
+            return;
+        }
+
+        GameRound nextRound = startNextRound(room);
+
+        if (nextRound == null) {
+            sendPostGameOptions(room);
+        }
+    }
+    
+    private void sendPostGameOptions(GameRoom room) {
+        String hostPlayerId = room.getHostPlayerId();
+
+        Message options = new Message();
+        options.setType(MessageType.POST_GAME_OPTIONS);
+
+        gameMessageSender.sendTo(hostPlayerId, options);
+
+        Message waiting = new Message();
+        waiting.setType(MessageType.WAITING_FOR_HOST);
+
+        for (Player player : room.getPlayers()) {
+            if (!player.getPlayerId().equals(hostPlayerId)) {
+                gameMessageSender.sendTo(
+                        player.getPlayerId(),
+                        waiting
+                );
+            }
+        }
+    }
+    
+    public synchronized void endGame(GameRoom room, String playerId) {
+        if (!Objects.equals(playerId, room.getHostPlayerId())) {
+            throw new SecurityException(
+                    "방장만 게임을 종료할 수 있습니다."
+            );
+        }
+
+        if (!GamePhase.FINISHED.name().equals(room.getPhase())) {
+            throw new IllegalStateException(
+                    "모든 라운드가 종료된 후 게임을 종료할 수 있습니다."
+            );
+        }
+
+        cancelRoomTimer(room);
+
+        List<String> playerIds = new ArrayList<>();
+
+        for (Player player : room.getPlayers()) {
+            playerIds.add(player.getPlayerId());
+        }
+
+        gameRoomService.removeRoom(room.getRoomCode());
+
+        Message roomLeft = new Message();
+        roomLeft.setType(MessageType.ROOM_LEFT);
+        roomLeft.setNotice("방장이 게임을 종료하여 로비로 이동합니다.");
+
+        gameMessageSender.sendToPlayers(playerIds, roomLeft);
+
+        System.out.println(
+                "게임 종료 처리 완료 (전원 로비 복귀): "
+                        + room.getRoomCode()
+        );
+    }
+    
+    public synchronized void restartGame(GameRoom room, String playerId) {
+        if (!Objects.equals(playerId, room.getHostPlayerId())) {
+            throw new SecurityException(
+                    "방장만 재시작할 수 있습니다."
+            );
+        }
+
+        if (!GamePhase.FINISHED.name().equals(room.getPhase())) {
+            throw new IllegalStateException(
+                    "게임이 모두 종료된 후 재시작할 수 있습니다."
+            );
+        }
+
+        room.resetForRestart();
+
+        System.out.println("게임 재시작 준비: " + room.getRoomCode());
     }
 }

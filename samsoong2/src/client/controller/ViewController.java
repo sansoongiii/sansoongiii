@@ -4,6 +4,7 @@ import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.io.IOException;
 import java.lang.reflect.InvocationTargetException;
+import java.util.List;
 
 import javax.swing.JFrame;
 import javax.swing.JOptionPane;
@@ -76,82 +77,27 @@ public class ViewController {
             }
         });
     }
-
-    public void handleMessage(Message message) {
-        SwingUtilities.invokeLater(() -> {
-            switch (message.getType()) {
-                case ROOM_UPDATED:
-                    handleRoomUpdated(message);
-                    break;
-
-                case CATEGORY_LIST:
-                    // 방장 화면에만 카테고리 개수만큼 버튼 자동 생성
-                    gameFrame.getWaitingRoomPanel().showCategoryButtons(
-                        message.getCategories()
-                    );
-                    break;
-
-                case PHASE_STARTED:
-                    handlePhaseStarted(message);
-                    break;
-
-                case ROUND_RESULT:
-                    handleRoundResult(message);
-                    break;
-
-                case CHAT_RECEIVED:
-                    handleChatReceived(message);
-                    break;
-
-                case CONTINUE_STATUS:
-                    gameFrame.getResultPanel().setContinueStatus(
-                        message.getAgreedCount(),
-                        message.getPlayerCount()
-                    );
-                    break;
-
-                case POST_GAME_OPTIONS:
-                    handlePostGameOptions(message);
-                    break;
-
-                case WAITING_FOR_HOST:
-                    handleWaitingForHost(message);
-                    break;
-
-                case ERROR:
-                    handleError(message);
-                    break;
-
-                case ROOM_LEFT:
-                case GAME_ABORTED:
-                case GAME_FINISHED:
-                	returnToLobby(message.getNotice());
-                    break;
-
-                default:
-                    break;
-            }
-        });
+    
+    public void showCategories(List<String> categories) {
+        gameFrame.getWaitingRoomPanel().showCategoryButtons(categories);
     }
 
-    private void handleRoomUpdated(Message message) {
+    public void updateContinueStatus(int agreedCount, int playerCount) {
+        gameFrame.getResultPanel().setContinueStatus(
+                agreedCount,
+                playerCount
+        );
+    }
+
+    public void handleRoomUpdated(Message message) {
         gameFrame.getWaitingRoomPanel().updateRoomStatus(
             message.getRoomCode(),
             message.getPlayerCount()
         );
         gameFrame.showWaitingRoom();
-
-        // 3명이 모두 모이면 서버에 카테고리 목록 요청
-        if (message.getPlayerCount() == 3) {
-            try {
-                connectionController.requestCategories();
-            } catch (IOException ex) {
-                ex.printStackTrace();
-            }
-        }
     }
 
-    private void handlePhaseStarted(Message message) {
+    public void handlePhaseStarted(Message message) {
         String role = message.getRole();
         String phase = message.getPhase();
         int round = message.getRoundNumber();
@@ -193,7 +139,7 @@ public class ViewController {
         setRoleInputEnabled(role, phase, true);
     }
     
-    private void handleRoundResult(Message message) {
+    public void handleRoundResult(Message message) {
         gameFrame.stopCountdown();
 
         gameFrame.getTextWriterPanel().setInputEnabled(false);
@@ -213,14 +159,14 @@ public class ViewController {
         );
     }
 
-    private void handleChatReceived(Message message) {
+    public void handleChatReceived(Message message) {
         gameFrame.getResultPanel().addChatMessage(
             message.getPlayerId(),
             message.getChatContent()
         );
     }
 
-    private void handlePostGameOptions(Message message) {
+    public void handlePostGameOptions(Message message) {
         gameFrame.stopCountdown(); 
 
         gameFrame.showPostGame(
@@ -229,7 +175,7 @@ public class ViewController {
         );
     }
 
-    private void handleWaitingForHost(Message message) {
+    public void handleWaitingForHost(Message message) {
         gameFrame.stopCountdown();
 
         gameFrame.showPostGame(
@@ -238,7 +184,7 @@ public class ViewController {
         );
     }
 
-    private void handleError(Message message) {
+    public void handleError(Message message) {
         JOptionPane.showMessageDialog(
             gameFrame,
             message.getNotice(),
@@ -246,9 +192,12 @@ public class ViewController {
             JOptionPane.ERROR_MESSAGE
         );
         String errorCode = message.getErrorCode();
+        
         if ("TEXT_VALIDATION_FAILED".equals(errorCode)) {
             // 제시어 검증 실패: 다시 입력할 수 있도록 활성화
             gameFrame.getTextWriterPanel().setInputEnabled(true);
+        } else if ("CHAT_TOO_LONG".equals(errorCode)) {
+            return;
         } else if ("ROOM_NOT_FOUND".equals(errorCode)
                 || "ROOM_FULL".equals(errorCode)
                 || "ALREADY_IN_ROOM".equals(errorCode)
@@ -263,7 +212,7 @@ public class ViewController {
         }
     }
     
-    private void returnToLobby(String notice) {
+    public void returnToLobby(String notice) {
         gameFrame.stopCountdown();
         if (notice != null) {
             JOptionPane.showMessageDialog(gameFrame, notice);

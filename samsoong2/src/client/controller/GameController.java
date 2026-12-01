@@ -63,65 +63,65 @@ public class GameController {
 
 	public void onCategoriesReceived(Message message) {
 		consoleView.onCategoriesReceived(message.getCategories());
-		viewController.handleMessage(message);
+		viewController.showCategories(message.getCategories());
 	}
 
 	public void onRoomUpdated(Message message) {
 		consoleView.onRoomUpdated(message.getRoomCode(), message.getPlayerCount(), message.getCategory());
-		viewController.handleMessage(message);
+		viewController.handleRoomUpdated(message);
 	}
 
 	public void onPhaseStarted(Message message) {
 	    currentRound = message.getRoundNumber();
 	   
 		consoleView.onPhaseStarted(message);
-		viewController.handleMessage(message);
+		viewController.handlePhaseStarted(message);
 	}
 
 	public void onRoundResult(Message message) {
 		currentRound = message.getRoundNumber();
 	    
 		consoleView.onRoundResult(message);
-		viewController.handleMessage(message);
+		viewController.handleRoundResult(message);
 	}
 
 	public void onChatReceived(Message message) {
-    	viewController.handleMessage(message);
+    	viewController.handleChatReceived(message);
 	}
 
 	public void onContinueStatus(Message message) {
 		consoleView.onContinueStatus(message.getAgreedCount(), message.getPlayerCount(), message.getNotice());
-		viewController.handleMessage(message);
+		viewController.updateContinueStatus(message.getAgreedCount(), message.getPlayerCount());
 	}
 
 	public void onGameFinished(Message message) {
 		consoleView.onGameFinished(message.getNotice());
-		viewController.handleMessage(message);
+		viewController.returnToLobby(message.getNotice());
 	}
 
 	public void onRoomLeft(Message message) {
 		consoleView.onRoomLeft(message.getNotice());
-		viewController.handleMessage(message);
+		viewController.returnToLobby(message.getNotice());
 	}
 
 	public void onGameAborted(Message message) {
 		consoleView.onGameAborted(message.getNotice());
-		viewController.handleMessage(message);
+		viewController.returnToLobby(message.getNotice());
 	}
 
 	public void onPostGameOptions(Message message) {
 		consoleView.onPostGameOptions(message.getNotice());
-		viewController.handleMessage(message);
+		viewController.handlePostGameOptions(message);
 	}
 
 	public void onWaitingForHost(Message message) {
 		consoleView.onWaitingForHost(message.getNotice());
-		viewController.handleMessage(message);
+		viewController.handleWaitingForHost(message);
 	}
 
 	public void onError(Message message) {
 		consoleView.onError(message.getErrorCode(), message.getNotice());
-		viewController.handleMessage(message);
+		viewController.handleError(message);
 	}
 
 	public void onDisconnected() {

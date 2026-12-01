@@ -226,7 +226,7 @@ public class ResultPanel extends JPanel {
 
     public void addChatMessage(String playerId, String content) {
     	String shortId = formatShortId(playerId);
-        chatArea.append(playerId + ": " + content + "\n");
+        chatArea.append(shortId + ": " + content + "\n");
         chatArea.setCaretPosition(chatArea.getDocument().getLength());
     }
     

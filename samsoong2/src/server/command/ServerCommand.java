@@ -1,9 +1,9 @@
 package server.command;
 
 import common.Message;
-import server.network.ClientHandler;
+import server.network.GameServer;
 
 public interface ServerCommand {
 
-    void execute(ClientHandler clientHandler, Message message);
+    void execute(GameServer server, String playerId, Message message);
 }

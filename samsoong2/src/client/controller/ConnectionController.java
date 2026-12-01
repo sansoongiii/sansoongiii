@@ -3,34 +3,16 @@ package client.controller;
 import java.io.IOException;
 import java.util.Objects;
 
-import client.network.GameClient;
+import common.ClientMessageSender;
 import common.Message;
 import common.MessageType;
 
 public class ConnectionController {
 
-    private final GameClient gameClient;
+    private final ClientMessageSender clientMessageSender;
 
-    public ConnectionController(GameClient gameClient) {
-        this.gameClient = Objects.requireNonNull(gameClient, "GameClient는 null일 수 없습니다.");
-    }
-
-    // 서버 연결 요청
-    public void connect(String serverIp) throws IOException {
-        if (serverIp == null) {
-            throw new IllegalArgumentException("서버 IP를 입력해야 합니다.");
-        }
-        gameClient.connect(serverIp);
-    }
-
-    public void disconnect() {
-        if (gameClient.isConnected()) {
-            gameClient.close();
-        }
-    }
-
-    public boolean isConnected() {
-        return gameClient.isConnected();
+    public ConnectionController(ClientMessageSender clientMessageSender) {
+        this.clientMessageSender = Objects.requireNonNull(clientMessageSender, "GameClient는 null일 수 없습니다.");
     }
 
     // 방 및 카테고리 요청
@@ -147,10 +129,7 @@ public class ConnectionController {
     }
 
     private void send(Message message) throws IOException {
-        if (!gameClient.isConnected()) {
-            throw new IllegalStateException("서버와 연결되어 있지 않습니다.");
-        }
-        gameClient.send(message);
+    	clientMessageSender.send(message);
     }
 
     public void sendChatMessage(String content) throws IOException {
