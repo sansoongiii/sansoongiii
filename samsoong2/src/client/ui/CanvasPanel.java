@@ -48,6 +48,7 @@ public class CanvasPanel extends JPanel {
                 ensureCanvasSize(getWidth(), getHeight());
                 lastPoint = e.getPoint();
                 applyTool(lastPoint, lastPoint);
+                scheduleSave();
             }
 
             @Override
@@ -57,6 +58,7 @@ public class CanvasPanel extends JPanel {
                 Point current = e.getPoint();
                 if (lastPoint != null) {
                     applyTool(lastPoint, current);
+                    scheduleSave();
                 }
                 lastPoint = current;
             }
@@ -64,7 +66,6 @@ public class CanvasPanel extends JPanel {
             @Override
             public void mouseReleased(MouseEvent e) {
                 lastPoint = null;
-                saveProgress();
             }
         };
 

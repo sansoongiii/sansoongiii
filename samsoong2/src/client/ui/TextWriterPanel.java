@@ -39,17 +39,17 @@ public class TextWriterPanel extends JPanel {
         	    new DocumentListener() {
         	        @Override
         	        public void insertUpdate(DocumentEvent e) {
-        	            saveProgress();
+        	            scheduleSave();
         	        }
 
         	        @Override
         	        public void removeUpdate(DocumentEvent e) {
-        	            saveProgress();
+        	        	scheduleSave();
         	        }
 
         	        @Override
         	        public void changedUpdate(DocumentEvent e) {
-        	            saveProgress();
+        	        	scheduleSave();
         	        }
         	    }
         	);
