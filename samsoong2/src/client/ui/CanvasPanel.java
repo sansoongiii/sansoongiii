@@ -48,7 +48,6 @@ public class CanvasPanel extends JPanel {
                 ensureCanvasSize(getWidth(), getHeight());
                 lastPoint = e.getPoint();
                 applyTool(lastPoint, lastPoint);
-                scheduleSave();
             }
 
             @Override
@@ -58,7 +57,6 @@ public class CanvasPanel extends JPanel {
                 Point current = e.getPoint();
                 if (lastPoint != null) {
                     applyTool(lastPoint, current);
-                    scheduleSave();
                 }
                 lastPoint = current;
             }
@@ -204,12 +202,13 @@ public class CanvasPanel extends JPanel {
     public void requestClearAll() {
         new EraseCommand(this, true).execute();
         saveProgress();
-        scheduleSave();
+        saveTimer.stop();
     }
     
     private void saveProgress() {
-        if (progressListener == null || !canDraw) {
-            return;
+        if (progressListener == null || !canDraw || !isShowing()) {
+            saveTimer.stop();;
+        	return;
         }
 
         try {
@@ -221,5 +220,9 @@ public class CanvasPanel extends JPanel {
     
     public void setProgressListener(Consumer<byte[]> listener) {
         this.progressListener = listener;
+    }
+    
+    public void stopSaveTimer() {
+        saveTimer.stop();
     }
 }

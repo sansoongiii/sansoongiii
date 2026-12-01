@@ -76,6 +76,7 @@ public class DrawingPanel extends JPanel {
 
     // 그림판 초기화
     public void clearCanvas() {
+    	canvasPanel.stopSaveTimer();
         canvasPanel.requestClearAll();
         submitButton.setEnabled(true);
     }
