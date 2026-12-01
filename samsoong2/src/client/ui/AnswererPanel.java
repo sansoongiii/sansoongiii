@@ -39,7 +39,7 @@ public class AnswererPanel extends JPanel {
         answerField = new JTextField(20);
         submitButton = new JButton("정답 제출");
 
-        saveTimer = new Timer(500, e -> saveProgress());
+        saveTimer = new Timer(1000, e -> saveProgress());
         saveTimer.setRepeats(false);
 
         answerField.getDocument().addDocumentListener(

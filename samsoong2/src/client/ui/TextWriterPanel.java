@@ -32,7 +32,7 @@ public class TextWriterPanel extends JPanel {
         descriptionArea.setLineWrap(true);
         descriptionArea.setWrapStyleWord(true);
         
-        saveTimer = new Timer(500, e -> saveProgress());
+        saveTimer = new Timer(5000, e -> saveProgress());
         saveTimer.setRepeats(false);
         
         descriptionArea.getDocument().addDocumentListener(

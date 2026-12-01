@@ -10,6 +10,7 @@ import java.util.function.Consumer;
 
 import javax.imageio.ImageIO;
 import javax.swing.JPanel;
+import javax.swing.Timer;
 
 import client.command.DrawCommand;
 import client.command.EraseCommand;
@@ -27,6 +28,8 @@ public class CanvasPanel extends JPanel {
     private boolean canDraw = true;
 
     private Consumer<byte[]> progressListener;
+    
+    private final Timer saveTimer;
 
     public CanvasPanel() {
         setPreferredSize(new Dimension(CANVAS_WIDTH, CANVAS_HEIGHT));
@@ -34,6 +37,9 @@ public class CanvasPanel extends JPanel {
 
         canvasImage = new BufferedImage(CANVAS_WIDTH, CANVAS_HEIGHT, BufferedImage.TYPE_INT_ARGB);
         clearAll();
+        
+        saveTimer = new Timer(1000, e -> saveProgress());
+        saveTimer.setRepeats(false);
 
         MouseAdapter mouse = new MouseAdapter() {
             @Override
@@ -178,13 +184,21 @@ public class CanvasPanel extends JPanel {
         this.eraserMode = true;
     }
 
+    private void scheduleSave() {
+        saveTimer.restart();
+    }
+
     public void setCanDraw(boolean canDraw) {
         this.canDraw = canDraw;
         this.lastPoint = null;
+        if (!canDraw) {
+            saveTimer.stop();
+        }
     }
     
     public void requestClearAll() {
         new EraseCommand(this, true).execute();
+        saveTimer.stop();
         saveProgress();
     }
     
