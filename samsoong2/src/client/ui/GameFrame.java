@@ -9,6 +9,8 @@ import javax.swing.JPanel;
 import javax.swing.SwingConstants;
 import javax.swing.Timer;
 
+import com.mysql.cj.protocol.Message;
+
 public class GameFrame extends JFrame {
 
 	private final CardLayout cardLayout;
@@ -16,6 +18,7 @@ public class GameFrame extends JFrame {
 
     private final JLabel roundLabel;
     private final JLabel timeLabel;
+    private final JLabel categoryLabel;
     
     private final JPanel infoPanel;
     private final RoomEntryPanel roomEntryPanel;
@@ -39,11 +42,16 @@ public class GameFrame extends JFrame {
 
         roomEntryPanel = new RoomEntryPanel();
         waitingRoomPanel = new WaitingRoomPanel();
+        categoryLabel = new JLabel("카테고리: ", SwingConstants.LEFT);
         roundLabel = new JLabel("라운드 1", SwingConstants.LEFT);
         phaseLabel = new JLabel("대기 중", SwingConstants.CENTER);
         timeLabel = new JLabel("남은 시간: --초", SwingConstants.RIGHT);
 
-        infoPanel.add(roundLabel, BorderLayout.WEST);
+        JPanel leftInfoPanel = new JPanel(new BorderLayout(10, 0));
+        leftInfoPanel.add(categoryLabel, BorderLayout.WEST);
+        leftInfoPanel.add(roundLabel, BorderLayout.CENTER);
+
+        infoPanel.add(leftInfoPanel, BorderLayout.WEST);
         infoPanel.add(phaseLabel, BorderLayout.CENTER);
         infoPanel.add(timeLabel, BorderLayout.EAST);
 
@@ -75,6 +83,10 @@ public class GameFrame extends JFrame {
     // 화면 전환
     public void showScreen(String screenName) {
         cardLayout.show(mainPanel, screenName);
+    }
+
+    public void setCategory(String category) {
+        categoryLabel.setText("카테고리: " + category);
     }
     
     public void setRound(int round) {

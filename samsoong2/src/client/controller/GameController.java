@@ -69,6 +69,8 @@ public class GameController {
 	public void onRoomUpdated(Message message) {
 		consoleView.onRoomUpdated(message.getRoomCode(), message.getPlayerCount(), message.getCategory());
 		viewController.handleRoomUpdated(message);
+
+		viewController.handleRoomUpdated(message);
 	}
 
 	public void onPhaseStarted(Message message) {
