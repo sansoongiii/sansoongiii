@@ -22,7 +22,7 @@ public class ClientMain {
 		gameController.setViewController(viewController);
 
 		try {
-			client.connect("127.0.0.1");
+			client.connect("10.240.112.239");
 
 			if (!viewController.initGui()) {
 				client.close();

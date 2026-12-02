@@ -94,6 +94,11 @@ public class ViewController {
             message.getRoomCode(),
             message.getPlayerCount()
         );
+
+        if (message.getCategory() != null && !message.getCategory().isBlank()) {
+            gameFrame.setCategory(message.getCategory());
+        }
+        
         gameFrame.showWaitingRoom();
     }
 
@@ -419,7 +424,7 @@ public class ViewController {
         waitingPanel.setCategorySelectListener(selectedCategory -> {
             try {
             	connectionController.selectCategory(selectedCategory);
-            	connectionController.startGame();
+                connectionController.startGame();
             } catch (IOException ex) {
                 JOptionPane.showMessageDialog(gameFrame, "카테고리 선택 전송에 실패했습니다.");
                 ex.printStackTrace();
