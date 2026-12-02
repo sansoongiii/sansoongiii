@@ -9,8 +9,6 @@ import javax.swing.JPanel;
 import javax.swing.SwingConstants;
 import javax.swing.Timer;
 
-import com.mysql.cj.protocol.Message;
-
 public class GameFrame extends JFrame {
 
 	private final CardLayout cardLayout;
