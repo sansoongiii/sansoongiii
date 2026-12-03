@@ -2,7 +2,7 @@ package client.command;
 
 import java.awt.Color;
 
-import client.ui.CanvasPanel;
+import client.ui.game.round.drawer.CanvasPanel;
 
 public class DrawCommand {
     private CanvasPanel canvasPanel;

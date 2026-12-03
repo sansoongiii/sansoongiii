@@ -1,4 +1,4 @@
-package server.service;
+package server.service.game.timer;
 
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executors;

@@ -1,4 +1,4 @@
-package server.service;
+package server.service.game;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -15,6 +15,11 @@ import server.model.GameRoom;
 import server.model.GameRound;
 import server.model.Player;
 import server.model.RoundResult;
+import server.service.game.round.RoleAssignmentService;
+import server.service.game.round.RoundResultService;
+import server.service.game.timer.GameTimerService;
+import server.service.record.GameRecordService;
+import server.service.room.GameRoomService;
 
 public class GameService {
 	private static final int PHASE_TIME_SECONDS = 30;

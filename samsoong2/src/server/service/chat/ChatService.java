@@ -1,4 +1,4 @@
-package server.service;
+package server.service.chat;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -11,6 +11,7 @@ import common.MessageType;
 import server.model.GameRoom;
 import server.model.GameRound;
 import server.model.Player;
+import server.service.room.GameRoomService;
 
 public class ChatService {
 

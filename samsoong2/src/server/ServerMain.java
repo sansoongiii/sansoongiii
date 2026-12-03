@@ -6,16 +6,16 @@ import server.network.ClientManager;
 import server.network.GameServer;
 import server.repo.PlayerRepository;
 import server.repo.QuizRepository;
-import server.service.ChatService;
-import server.service.CheckAnswerService;
-import server.service.GameRecordService;
-import server.service.GameRoomService;
-import server.service.GameService;
-import server.service.GameTimerService;
-import server.service.GameWordService;
-import server.service.RoleAssignmentService;
-import server.service.RoundResultService;
-import server.service.SubmissionValidator;
+import server.service.chat.ChatService;
+import server.service.game.GameService;
+import server.service.game.GameWordService;
+import server.service.game.SubmissionValidator;
+import server.service.game.round.CheckAnswerService;
+import server.service.game.round.RoleAssignmentService;
+import server.service.game.round.RoundResultService;
+import server.service.game.timer.GameTimerService;
+import server.service.record.GameRecordService;
+import server.service.room.GameRoomService;
 
 public class ServerMain {
 
