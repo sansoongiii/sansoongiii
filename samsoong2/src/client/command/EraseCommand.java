@@ -1,6 +1,6 @@
 package client.command;
 
-import client.ui.CanvasPanel;
+import client.ui.game.round.drawer.CanvasPanel;
 
 public class EraseCommand {
     private CanvasPanel canvasPanel;

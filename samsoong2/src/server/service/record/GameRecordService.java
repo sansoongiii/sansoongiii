@@ -1,4 +1,4 @@
-package server.service;
+package server.service.record;
 
 import java.util.List;
 import java.util.Objects;

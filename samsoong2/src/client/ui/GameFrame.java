@@ -9,6 +9,14 @@ import javax.swing.JPanel;
 import javax.swing.SwingConstants;
 import javax.swing.Timer;
 
+import client.ui.game.postGame.PostGamePanel;
+import client.ui.game.round.AnswererPanel;
+import client.ui.game.round.ResultPanel;
+import client.ui.game.round.TextWriterPanel;
+import client.ui.game.round.drawer.DrawingPanel;
+import client.ui.room.RoomEntryPanel;
+import client.ui.room.WaitingRoomPanel;
+
 public class GameFrame extends JFrame {
 
 	private final CardLayout cardLayout;
