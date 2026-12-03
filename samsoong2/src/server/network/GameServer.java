@@ -16,7 +16,7 @@ import java.net.SocketException;
 
 import server.service.chat.ChatService;
 import server.service.game.GameService;
-import server.service.game.round.GameTimerService;
+import server.service.game.timer.GameTimerService;
 import server.service.room.GameRoomService;
 import server.command.DisconnectCommand;
 import server.command.ServerCommand;

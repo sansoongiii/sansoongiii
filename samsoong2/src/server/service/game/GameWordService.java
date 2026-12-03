@@ -1,4 +1,4 @@
-package server.service.game.round;
+package server.service.game;
 
 import java.util.List;
 

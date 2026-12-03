@@ -15,10 +15,9 @@ import server.model.GameRoom;
 import server.model.GameRound;
 import server.model.Player;
 import server.model.RoundResult;
-import server.service.game.round.GameTimerService;
-import server.service.game.round.GameWordService;
 import server.service.game.round.RoleAssignmentService;
 import server.service.game.round.RoundResultService;
+import server.service.game.timer.GameTimerService;
 import server.service.record.GameRecordService;
 import server.service.room.GameRoomService;
 
