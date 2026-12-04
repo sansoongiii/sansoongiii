@@ -1,6 +1,7 @@
 package client;
 
 import java.io.IOException;
+import java.util.Scanner;
 
 import client.controller.ConnectionController;
 import client.controller.GameController;
@@ -21,8 +22,20 @@ public class ClientMain {
 
 		gameController.setViewController(viewController);
 
+		Scanner scanner = new Scanner(System.in);
+		System.out.print("서버 IP를 입력해주세요.: ");
+		String serverIp = scanner.nextLine().trim();
+		if (serverIp.isEmpty()) {
+			serverIp = "10.240.112.239";
+		}
+
 		try {
+<<<<<<< Updated upstream
 			client.connect("127.0.0.1");
+=======
+			client.connect(serverIp);
+			System.out.println("서버 연결 완료!");
+>>>>>>> Stashed changes
 
 			if (!viewController.initGui()) {
 				client.close();
