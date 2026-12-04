@@ -9,7 +9,7 @@
 
 ### 실행 방법
 #### 사전 설정
-DB가 존재하는 컴퓨터에서 ipconfig로 ip를 조회하고, DBManager.java의 URL에 기록된 ip와 일치하는지 확인한다.
+DB가 존재하는 컴퓨터에서 ipconfig로 ip를 조회한다.
 #### 실행 
-jar 파일 다운로드 후 서버를 맡을 컴퓨터에서 samsoong2_server.jar을 먼저 실행시키고, 
+jar 파일 다운로드 후 서버를 맡을 컴퓨터에서 samsoong2_server.jar을 먼저 실행시킨 뒤 사전 설정 단계에서 확인한 ip를 입력한다. 
 플레이할 컴퓨터에서 각각 samsoong2_client.jar를 실행한다.
