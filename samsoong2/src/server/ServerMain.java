@@ -1,7 +1,9 @@
 package server;
 
 import java.io.IOException;
+import java.util.Scanner; 
 
+import server.db.DBManager; 
 import server.network.ClientManager;
 import server.network.GameServer;
 import server.repo.PlayerRepository;
@@ -20,6 +22,21 @@ import server.service.room.GameRoomService;
 public class ServerMain {
 
     public static void main(String[] args) {
+
+        // DB URL 입력
+        Scanner scanner = new Scanner(System.in);
+        while (true) {
+            System.out.print("DB 주소(IP)를 입력해주세요.: ");
+            String input = scanner.nextLine();
+            
+            DBManager.setUrl(input);
+            
+            if (DBManager.testConnection()) {
+                System.out.println("DB 연결 완료!");
+                break;
+            }
+            System.out.println("다시 입력해주세요.\n");
+        }
 
         QuizRepository quizRepository = new QuizRepository();
         
