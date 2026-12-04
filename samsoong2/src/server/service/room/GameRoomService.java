@@ -1,4 +1,4 @@
-package server.service;
+package server.service.room;
 
 import java.util.HashMap;
 import java.util.List;

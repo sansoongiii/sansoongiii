@@ -1,25 +1,42 @@
 package server;
 
 import java.io.IOException;
+import java.util.Scanner; 
 
+import server.db.DBManager; 
 import server.network.ClientManager;
 import server.network.GameServer;
 import server.repo.PlayerRepository;
 import server.repo.QuizRepository;
-import server.service.ChatService;
-import server.service.CheckAnswerService;
-import server.service.GameRecordService;
-import server.service.GameRoomService;
-import server.service.GameService;
-import server.service.GameTimerService;
-import server.service.GameWordService;
-import server.service.RoleAssignmentService;
-import server.service.RoundResultService;
-import server.service.SubmissionValidator;
+import server.service.chat.ChatService;
+import server.service.game.GameService;
+import server.service.game.GameWordService;
+import server.service.game.SubmissionValidator;
+import server.service.game.round.CheckAnswerService;
+import server.service.game.round.RoleAssignmentService;
+import server.service.game.round.RoundResultService;
+import server.service.game.timer.GameTimerService;
+import server.service.record.GameRecordService;
+import server.service.room.GameRoomService;
 
 public class ServerMain {
 
     public static void main(String[] args) {
+
+        // DB URL 입력
+        Scanner scanner = new Scanner(System.in);
+        while (true) {
+            System.out.print("DB 주소(IP)를 입력해주세요.: ");
+            String input = scanner.nextLine();
+            
+            DBManager.setUrl(input);
+            
+            if (DBManager.testConnection()) {
+                System.out.println("DB 연결 완료!");
+                break;
+            }
+            System.out.println("다시 입력해주세요.\n");
+        }
 
         QuizRepository quizRepository = new QuizRepository();
         

@@ -1,4 +1,4 @@
-package server.service;
+package server.service.game;
 
 import common.PlayerRole;
 import server.model.GameRound;

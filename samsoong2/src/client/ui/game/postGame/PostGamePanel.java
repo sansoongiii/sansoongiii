@@ -1,4 +1,4 @@
-package client.ui;
+package client.ui.game.postGame;
 
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;

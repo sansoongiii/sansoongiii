@@ -12,8 +12,8 @@ import javax.swing.SwingUtilities;
 
 import client.network.GameClient;
 import client.ui.GameFrame;
-import client.ui.RoomEntryPanel;
-import client.ui.WaitingRoomPanel;
+import client.ui.room.RoomEntryPanel;
+import client.ui.room.WaitingRoomPanel;
 import common.Message;
 
 public class ViewController {

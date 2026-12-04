@@ -1,4 +1,4 @@
-package server.service;
+package server.service.game.round;
 
 import server.model.GameRoom;
 import server.model.Player;

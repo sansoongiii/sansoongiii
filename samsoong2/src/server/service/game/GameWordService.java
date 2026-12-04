@@ -1,4 +1,4 @@
-package server.service;
+package server.service.game;
 
 import java.util.List;
 
