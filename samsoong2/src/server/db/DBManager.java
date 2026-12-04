@@ -7,11 +7,30 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 
 public class DBManager {
-    private static final String URL = "jdbc:mysql://10.240.112.239:3307/game";
+    private static String URL = "jdbc:mysql://127.0.0.1:3307/game";
     private static final String USER = "Tester";
     //private static final String USER = "user2";
     private static final String PASSWD = "3soong";
     //private static final String PASSWD = "1578";
+
+    public static void setUrl(String inputUrl) {
+        if (inputUrl != null && !inputUrl.trim().isEmpty()) {
+            if (!inputUrl.startsWith("jdbc:mysql://")) {
+                URL = "jdbc:mysql://" + inputUrl.trim() + ":3307/game";
+            } else {
+                URL = inputUrl.trim();
+            }
+        }
+    }
+
+    public static boolean testConnection() {
+        try (Connection conn = DriverManager.getConnection(URL, USER, PASSWD)) {
+            return conn != null && !conn.isClosed();
+        } catch (SQLException e) {
+            System.out.println("DB 연결 실패! (" + e.getMessage() + ")");
+            return false;
+        }
+    }
 
     // DB 연결
     public static Connection getConnection() {

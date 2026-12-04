@@ -1,6 +1,7 @@
 package client;
 
 import java.io.IOException;
+import java.util.Scanner; // [추가]
 
 import client.controller.ConnectionController;
 import client.controller.GameController;
@@ -21,8 +22,15 @@ public class ClientMain {
 
 		gameController.setViewController(viewController);
 
+		Scanner scanner = new Scanner(System.in);
+		System.out.print("접속할 서버의 IP를 입력해주세요.: ");
+		String serverIp = scanner.nextLine().trim();
+		if (serverIp.isEmpty()) {
+			serverIp = "127.0.0.1"; // 기본값
+		}
+
 		try {
-			client.connect("10.240.112.239");
+			client.connect(serverIp);
 
 			if (!viewController.initGui()) {
 				client.close();
