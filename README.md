@@ -10,6 +10,7 @@
 ### 실행 방법
 #### 사전 설정
 DB 담당 컴퓨터에 sql/samsoong2_db.sql 파일을 다운 받아서 <br>
+데이터 베이스 이름 : game <br>
 db port : 3307<br>
 사용자 이름 : Tester<br>
 사용자 passwd : 3soong<br>
