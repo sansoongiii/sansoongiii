@@ -1,7 +1,7 @@
 package client;
 
 import java.io.IOException;
-import java.util.Scanner; // [추가]
+import java.util.Scanner; 
 
 import client.controller.ConnectionController;
 import client.controller.GameController;

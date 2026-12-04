@@ -1,9 +1,9 @@
 package server;
 
 import java.io.IOException;
-import java.util.Scanner; // [추가]
+import java.util.Scanner; 
 
-import server.db.DBManager; // [추가]
+import server.db.DBManager; 
 import server.network.ClientManager;
 import server.network.GameServer;
 import server.repo.PlayerRepository;
